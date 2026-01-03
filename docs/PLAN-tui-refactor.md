@@ -686,6 +686,7 @@ func (m Model) View() string {
 
 **Files to create:**
 - `internal/tui/components/table/table.go`
+- `internal/tui/components/table/table_test.go`
 
 **What:**
 - Extract table rendering from `worktree_table.go`
@@ -736,11 +737,68 @@ func (m Model) View() string {
 ```
 
 **Acceptance:**
-- [ ] Table component reusable
-- [ ] Handles selection, scrolling
-- [ ] Column width configuration
+- [x] Table component reusable
+- [x] Handles selection, scrolling
+- [x] Column width configuration
+- [x] Comprehensive unit tests (26 tests, all passing)
+- [x] Supports multi-column layout
+- [x] Proper cell truncation and padding
 
 **Effort:** 4-5 hours
+
+**Status:** ✅ COMPLETE
+**Completed:** 2026-01-03
+**Implementation notes:**
+
+*Core Implementation:*
+- Created `internal/tui/components/table/table.go` with reusable, generic table component
+- Implemented `Column` struct with Title, Width, and Grow fields
+- Implemented `Row` type as `[]string` for flexibility
+- Created `Model` struct with all required state: Columns, Rows, SelectedRow, Offset, Height, Width
+- Implemented comprehensive navigation methods:
+  - `NextRow()`, `PrevRow()`: Single row navigation with boundary checks
+  - `PageDown()`, `PageUp()`: Page-based navigation
+  - `Home()`, `End()`: Jump to first/last row
+  - `SetDimensions(width, height)`: Dynamic sizing
+
+*Rendering:*
+- `View()`: Renders header + visible rows with proper scrolling
+- `renderHeader()`: Formats and styles column headers
+- `formatCell()`: Handles cell truncation and padding to column width
+- Automatic scrolling: `ensureRowVisible()` keeps selected row in viewport
+- Customizable styles via `SetStyles()` method
+- Support for selection highlighting
+
+*Navigation Helpers:*
+- `NumRows()`: Total row count
+- `CurrRow()`: Currently selected row index
+- `SelectedRowData()`: Get data from selected row
+- `SetRows()`: Update rows and reset position
+- `SetColumns()`: Update columns dynamically
+
+*Testing:*
+- Created comprehensive test suite: 26 tests covering:
+  - Initialization and setup
+  - Row/column management
+  - Navigation (next, prev, page, home, end)
+  - Selection and data retrieval
+  - Scrolling and viewport management
+  - Cell formatting (truncation, padding)
+  - Edge cases (empty table, single row, out of bounds)
+  - Multi-column rendering
+- All tests pass: `PASS ok gbm/internal/tui/components/table 0.487s`
+- Tests verify:
+  - Boundary conditions (can't go past ends)
+  - Proper offset calculation for scrolling
+  - Cell truncation when content exceeds width
+  - Data consistency across operations
+
+*Quality:*
+- Binary compiles successfully (no new regressions)
+- All 12 test packages pass
+- Component is completely independent (no TUI dependencies)
+- Ready for use by BaseModel, worktrees component, or any other section
+- API matches gh-dash patterns for consistency
 
 ---
 
