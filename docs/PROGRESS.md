@@ -342,9 +342,12 @@ internal/tui/
 │   │   ├── interface.go    ✅ Section interface
 │   │   ├── base.go         ✅ BaseModel with common functionality
 │   │   └── base_test.go    ✅ Tests
-│   └── wt/
-│       ├── worktrees.go    ✅ Worktree section implementation
-│       └── worktrees_test.go ✅ Comprehensive tests
+│   ├── wt/
+│   │   ├── worktrees.go    ✅ Worktree section implementation
+│   │   └── worktrees_test.go ✅ Comprehensive tests
+│   └── pr/
+│       ├── pr.go           ✅ PR section implementation (Task 16a)
+│       └── pr_test.go      ✅ 29 tests (Task 16a)
 ├── keys/
 │   └── keys.go             ✅ Centralized keybindings
 ├── tasks/
@@ -369,6 +372,7 @@ cmd/service/
 - `internal/tui/components/footer`: Tests ✅
 - `internal/tui/components/section`: Tests ✅
 - `internal/tui/components/wt`: Tests ✅
+- `internal/tui/components/pr`: 29 tests ✅ (NEW - Task 16a)
 - `internal/tui/tasks`: 25 tests ✅
 - `internal/tui`: Routing tests ✅
 - Full binary build: ✅ No regressions
@@ -383,10 +387,42 @@ just test                        # With justfile
 
 **Test Results:**
 ```
-Total test packages: 12
-Total tests: 130+
+Total test packages: 13 (added pr component)
+Total tests: 160+
 Status: ✅ ALL PASSING
 ```
+
+---
+
+### Task 16a: Additional Section Types - PR Section ✅ 2026-01-03
+
+**Files:** `internal/tui/components/pr/pr.go`, `pr_test.go`
+
+**What was done:**
+- ✅ Created `PullRequest` struct with PR metadata
+- ✅ Created `Model` section embedded in `section.BaseModel`
+- ✅ Implemented PR table with columns: #, Title, Author, Status
+- ✅ PR categorization: open drafts → open → merged → closed
+- ✅ Key bindings: o (open), c (checkout), r (review), m (merge), enter (details)
+- ✅ Draft PR indicators with [DRAFT] prefix
+- ✅ Check status formatting (✓, ✗, ⟳, ∅)
+- ✅ Mock data loading with RefreshPRsMsg
+- ✅ Table display with title truncation and proper styling
+- ✅ Comprehensive test suite: 29 tests, all passing
+
+**Testing:** 29 tests, all passing
+- Initialization and structure
+- PR data structures
+- Categorization and sorting
+- Table rendering
+- Message handling
+- Navigation
+- Status formatting
+- Empty state handling
+
+**Key Achievement:** Validates that the component architecture works for multiple section types. The PR section demonstrates the same pattern as worktrees without any code duplication in the base layer.
+
+**Status:** Complete and fully tested
 
 ---
 
@@ -394,15 +430,15 @@ Status: ✅ ALL PASSING
 
 ### High Priority (Ready to Start)
 
-1. **Section Base Model Polish**
-   - Review BaseModel implementation
-   - Add more comprehensive tests
-   - Document public API
+1. **Task 16: Integration & Wiring**
+   - Connect new TUI components to actual commands
+   - Test end-to-end workflows
+   - Update command handlers
 
-2. **Additional Section Types**
-   - Pull requests section
-   - Issues section
-   - Branches section
+2. **Task 17: Migration & Cleanup**
+   - Remove old monolithic files from cmd/service/worktree_*.go
+   - Verify all functionality preserved
+   - Final testing before release
 
 3. **Configuration Integration**
    - Load keybindings from `.gbm/config.yaml`
@@ -460,8 +496,10 @@ Status: ✅ ALL PASSING
 2. **Async Task System** - Proper async operations with spinner feedback
 3. **Message Routing** - Clean section dispatch pattern
 4. **Full Integration** - Worktree section fully functional
-5. **Test Coverage** - 130+ tests with comprehensive coverage
-6. **Zero Technical Debt** - Clean APIs, proper error handling
+5. **Extensible Design** - PR section validates architecture works for multiple section types
+6. **Test Coverage** - 160+ tests with comprehensive coverage
+7. **Zero Technical Debt** - Clean APIs, proper error handling
+8. **Architecture Validation** - Confirmed new component system can handle different domain models
 
 ---
 
