@@ -170,6 +170,42 @@ Extracting reusable components into `internal/tui/components/`.
 
 Integrating components into the TUI and adding enhancements.
 
+### Task 13: Message-Based Section Routing ✅ 2026-01-03
+
+**Files:** `internal/tui/ui.go`, `internal/tui/ui_routing_test.go`
+
+**What was done:**
+- ✅ Added `sections map[int]section.Section` to root Model for managing registered sections
+- ✅ Implemented `RegisterSection(s section.Section)` to register sections with root model
+- ✅ Implemented `HandleSectionMsg(msg section.SectionMsg)` for routing section messages
+- ✅ Updated `Update()` to:
+  - Route `section.SectionMsg` to registered sections
+  - Propagate window resize events to all registered sections via `UpdateProgramContext()`
+- ✅ Created comprehensive test suite: 12 tests covering:
+  - Section registration (single and multiple)
+  - Message routing to correct sections
+  - Handling unknown section IDs (ignored gracefully)
+  - Context propagation on resize
+  - Message routing through Update() method
+  - Section replacement
+  - Multiple sequential messages
+  - Different sections receiving different messages
+  - Empty model with no sections
+  - Message type compatibility
+- ✅ All 12 routing tests pass
+- ✅ Full test suite passes (no regressions)
+- ✅ Binary builds successfully
+
+**Pattern from gh-dash:**
+- `SectionMsg` wrapper type for routing (already in base.go)
+- `MakeSectionCmd()` helper in BaseModel to wrap commands (already in base.go)
+- Root model routes wrapped messages to appropriate sections
+- Window resize propagates to all sections automatically
+
+**Status:** Ready for integration with section implementations
+
+---
+
 ### Task 4: Create First Async Task ⏳ PENDING
 
 **File:** `internal/tui/tasks/worktree.go`

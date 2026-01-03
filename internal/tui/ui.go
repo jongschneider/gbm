@@ -8,6 +8,7 @@ import (
 	"os"
 
 	"gbm/internal/git"
+	"gbm/internal/tui/components/section"
 	tuicontext "gbm/internal/tui/context"
 	"gbm/internal/tui/keys"
 
@@ -21,32 +22,33 @@ import (
 // Styles for the TUI
 var (
 	baseStyle = lipgloss.NewStyle().
-		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(lipgloss.Color("240"))
+			BorderStyle(lipgloss.NormalBorder()).
+			BorderForeground(lipgloss.Color("240"))
 
 	helpStyle = lipgloss.NewStyle().
-		Foreground(lipgloss.Color("241"))
+			Foreground(lipgloss.Color("241"))
 
 	messageStyle = lipgloss.NewStyle().
-		Foreground(lipgloss.Color("120"))
+			Foreground(lipgloss.Color("120"))
 
 	confirmStyle = lipgloss.NewStyle().
-		Foreground(lipgloss.Color("208")).
-		Bold(true)
+			Foreground(lipgloss.Color("208")).
+			Bold(true)
 
 	errorStyle = lipgloss.NewStyle().
-		Foreground(lipgloss.Color("196"))
+			Foreground(lipgloss.Color("196"))
 )
 
 // Model is the root TUI model for the worktree list view.
 // It manages the table display, task spinner, and user interactions.
+// It also coordinates between section components via message routing.
 type Model struct {
 	// Context
 	ctx *tuicontext.ProgramContext
 
 	// Display
-	table          table.Model
-	worktrees      []git.Worktree
+	table           table.Model
+	worktrees       []git.Worktree
 	trackedBranches map[string]bool
 	currentWorktree *git.Worktree
 	branchStatuses  map[string]*git.BranchStatus
@@ -61,10 +63,13 @@ type Model struct {
 	taskSpinner spinner.Model
 	tasks       map[string]tuicontext.Task
 
+	// Section management
+	sections map[int]section.Section // Map of section ID to Section implementation
+
 	// Keybindings
-	universalKeys   keys.UniversalKeyMap
-	navigationKeys  keys.NavigationKeyMap
-	worktreeKeys    keys.WorktreeKeyMap
+	universalKeys  keys.UniversalKeyMap
+	navigationKeys keys.NavigationKeyMap
+	worktreeKeys   keys.WorktreeKeyMap
 }
 
 // SwitchWorktreeMsg is sent when the user selects a worktree to switch to.
@@ -124,6 +129,7 @@ func New(
 		branchStatuses:  branchStatuses,
 		taskSpinner:     sp,
 		tasks:           make(map[string]tuicontext.Task),
+		sections:        make(map[int]section.Section),
 		universalKeys:   keys.DefaultUniversalKeyMap(),
 		navigationKeys:  keys.DefaultNavigationKeyMap(),
 		worktreeKeys:    keys.DefaultWorktreeKeyMap(),
@@ -138,6 +144,13 @@ func (m Model) Init() tea.Cmd {
 // Update handles messages and updates the model.
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
+
+	// Handle section messages (route to registered sections)
+	switch msg := msg.(type) {
+	case section.SectionMsg:
+		resultModel, cmd := (&m).HandleSectionMsg(msg)
+		return *resultModel.(*Model), cmd
+	}
 
 	// Handle task messages
 	switch msg := msg.(type) {
@@ -161,6 +174,10 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.ctx.ScreenHeight = msg.Height
 		m.ctx.MainContentWidth = msg.Width
 		m.ctx.MainContentHeight = msg.Height - 3
+		// Propagate resize to all sections
+		for _, sec := range m.sections {
+			sec.UpdateProgramContext(m.ctx)
+		}
 		return m, nil
 	}
 
@@ -202,6 +219,33 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	// Default: let table handle navigation
 	m.table, cmd = m.table.Update(msg)
+	return m, cmd
+}
+
+// RegisterSection registers a section with the root model for message routing.
+// Sections call this during initialization to enable routing of their messages.
+// Example: m.RegisterSection(mySection)
+func (m *Model) RegisterSection(s section.Section) {
+	m.sections[s.GetId()] = s
+}
+
+// HandleSectionMsg routes a message from a specific section back to that section.
+// This enables sections to update their state in response to their own messages.
+// The root model is responsible for calling this when it receives a SectionMsg.
+func (m *Model) HandleSectionMsg(msg section.SectionMsg) (tea.Model, tea.Cmd) {
+	// Find the section by ID
+	sec, ok := m.sections[msg.SectionId]
+	if !ok {
+		// Section not found, ignore message
+		return m, nil
+	}
+
+	// Route the message to the section's Update method
+	cmd := sec.Update(msg.Msg)
+
+	// Update context for the section to reflect any dimension changes
+	sec.UpdateProgramContext(m.ctx)
+
 	return m, cmd
 }
 
@@ -410,7 +454,11 @@ func Run(
 	if err != nil {
 		return "", fmt.Errorf("failed to open /dev/tty: %w (TUI requires an interactive terminal)", err)
 	}
-	defer tty.Close()
+	defer func() {
+		if closeErr := tty.Close(); closeErr != nil {
+			fmt.Fprintf(os.Stderr, "warning: failed to close /dev/tty: %v\n", closeErr)
+		}
+	}()
 
 	// Set up color rendering for the tty
 	renderer := lipgloss.NewRenderer(tty,
