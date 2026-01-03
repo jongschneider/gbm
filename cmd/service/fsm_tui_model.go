@@ -5,8 +5,10 @@ import (
 	"fmt"
 
 	"gbm/internal/git"
+	tuicontext "gbm/internal/tui/context"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/bubbles/spinner"
 )
 
 // FSMModel is a Bubble Tea model that wraps the FSM and coordinates state transitions
@@ -19,19 +21,45 @@ type FSMModel struct {
 	ctx              context.Context
 	shouldQuit       bool
 	lastError        error
+
+	// Task management (from gh-dash pattern)
+	taskSpinner      spinner.Model
+	tasks            map[string]tuicontext.Task
+	programCtx       *tuicontext.ProgramContext
 }
 
 // NewFSMModel creates a new FSM-aware Bubble Tea model
 func NewFSMModel(ctx context.Context, fsm *WorktreeAddFSM) *FSMModel {
+	// Initialize spinner
+	s := spinner.New()
+	s.Spinner = spinner.Dot
+	s.Style = s.Style // Use default style for now
+
+	// Create program context
+	config := fsm.svc.GetConfig()
+	repoRoot := fsm.svc.RepoRoot
+	programCtx := tuicontext.NewProgramContext(
+		fsm.svc.Git,
+		fsm.svc.Jira,
+		config,
+		repoRoot,
+	)
+
 	return &FSMModel{
-		fsm: fsm,
-		ctx: ctx,
+		fsm:         fsm,
+		ctx:         ctx,
+		taskSpinner: s,
+		tasks:       make(map[string]tuicontext.Task),
+		programCtx:  programCtx,
 	}
 }
 
 // Init initializes the FSM model and gets the first UI
 func (m *FSMModel) Init() tea.Cmd {
-	return m.initializeCurrentState()
+	return tea.Batch(
+		m.initializeCurrentState(),
+		m.taskSpinner.Tick,
+	)
 }
 
 // initializeCurrentState loads the UI model for the current FSM state
@@ -74,6 +102,39 @@ func (m *FSMModel) buildAsyncExecutionUI(state string) tea.Model {
 func (m *FSMModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if m.shouldQuit {
 		return m, tea.Quit
+	}
+
+	// Handle task messages and window resize
+	switch msg := msg.(type) {
+	case tuicontext.TaskStartMsg:
+		m.tasks[msg.Task.Id] = msg.Task
+		return m, m.taskSpinner.Tick
+
+	case tuicontext.TaskFinishedMsg:
+		delete(m.tasks, msg.Task.Id)
+		if msg.Task.State == tuicontext.TaskError {
+			m.programCtx.Error = msg.Task.Error
+		}
+		return m, nil
+
+	case spinner.TickMsg:
+		var cmd tea.Cmd
+		m.taskSpinner, cmd = m.taskSpinner.Update(msg)
+		return m, cmd
+
+	case tea.WindowSizeMsg:
+		// Update context dimensions
+		m.programCtx.ScreenWidth = msg.Width
+		m.programCtx.ScreenHeight = msg.Height
+
+		// Reserve space for header/footer (3 lines: title, content, footer)
+		m.programCtx.MainContentWidth = msg.Width
+		m.programCtx.MainContentHeight = msg.Height - 3
+
+		// Propagate to child components if they support resize
+		// For now, just update context - components will read from it
+		// Future: could send WindowSizeMsg to currentUI if needed
+		return m, nil
 	}
 
 	// Handle terminal states
@@ -311,10 +372,34 @@ func (m *FSMModel) getEventFromWizardCompletion(wizard *WizardModel) (string, er
 
 // View renders the current UI
 func (m *FSMModel) View() string {
+	var view string
+
+	// Show current UI
 	if m.currentUI != nil {
-		return m.currentUI.View()
+		view = m.currentUI.View()
 	}
-	return ""
+
+	// Show spinner and active tasks at the bottom
+	if len(m.tasks) > 0 {
+		// Get first task (map iteration order is random, but we typically have just one)
+		var task tuicontext.Task
+		for _, t := range m.tasks {
+			task = t
+			break
+		}
+
+		// Show spinner with task text
+		spinnerView := fmt.Sprintf("\n%s %s", m.taskSpinner.View(), task.StartText)
+		view += spinnerView
+	}
+
+	// Show errors if any
+	if m.programCtx.Error != nil {
+		errorView := fmt.Sprintf("\n\n❌ Error: %s", m.programCtx.Error.Error())
+		view += errorView
+	}
+
+	return view
 }
 
 // GetLastError returns any error that occurred
