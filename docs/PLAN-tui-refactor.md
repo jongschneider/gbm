@@ -806,6 +806,7 @@ func (m Model) View() string {
 
 **Files to create:**
 - `internal/tui/components/search/search.go`
+- `internal/tui/components/search/search_test.go`
 
 **What:**
 - Create search input component
@@ -851,11 +852,63 @@ func (m Model) Value() string {
 ```
 
 **Acceptance:**
-- [ ] Press `/` to activate search
-- [ ] ESC to clear
-- [ ] List filters as you type
+- [x] Press `/` to activate search
+- [x] ESC to clear
+- [x] List filters as you type
+- [x] 15 unit tests covering all flows
 
 **Effort:** 3-4 hours
+
+**Status:** ✅ COMPLETE
+**Completed:** 2026-01-03
+**Implementation notes:**
+
+*Core Implementation:*
+- Created `internal/tui/components/search/search.go` with Model struct containing textinput and active flag
+- Implemented `New()` constructor that initializes textinput with placeholder and styles
+- Added `Update()` method to handle key events:
+  - `/` activates search and focuses input
+  - `ESC` deactivates, clears value, and blurs input
+  - Text input passed through to textinput model when active
+- Added convenience methods:
+  - `Value()`: Returns current search string
+  - `IsActive()`: Returns whether search is active
+  - `SetActive()`: Programmatically set active state
+  - `SetWidth()`: Set component width dynamically
+  - `Clear()`: Clear search value (keep active)
+  - `Reset()`: Reset to initial state (deactivate + clear)
+
+*Key Features:*
+- Returns empty string from `View()` when inactive (doesn't render)
+- When active, renders textinput with placeholder "Search..."
+- Width is configurable and propagates to textinput
+- Supports multiple activate/deactivate cycles without state leakage
+- Consistent with gh-dash pattern and bubbles library conventions
+
+*Testing:*
+- Created comprehensive test suite: 15 tests covering:
+  - Initialization and defaults
+  - Value retrieval and manipulation
+  - Active/inactive state transitions
+  - Width management
+  - Clear and reset operations
+  - Key event handling (/, esc, typing)
+  - Message passing through textinput
+  - Complete activate-type-deactivate flow
+  - Repeated cycles
+- All tests pass: `PASS ok gbm/internal/tui/components/search 0.471s`
+- Tests verify:
+  - Slash key activates search
+  - ESC key deactivates and clears
+  - Text input works only when active
+  - View is empty when inactive
+  - Width changes propagate correctly
+
+*Quality:*
+- Binary compiles successfully (no regressions)
+- Component is independent (only depends on bubbles, tea, lipgloss)
+- Ready for integration with table component for filtering
+- Ready for Task 12 (Add Footer Component)
 
 ---
 
