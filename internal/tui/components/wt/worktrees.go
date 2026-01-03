@@ -174,7 +174,7 @@ func (m Model) handleKeyPress(msg tea.KeyMsg) tea.Cmd {
 			m.Message = fmt.Sprintf("Pulling '%s'...", wt.Name)
 
 			// Delegate to tasks system for async execution
-			return tasks.PullWorktree(&m.BaseModel.Ctx, wt.Path)
+			return tasks.PullWorktree(&m.BaseModel.Ctx, wt.Path, nil)
 		}
 		return nil
 
@@ -192,7 +192,7 @@ func (m Model) handleKeyPress(msg tea.KeyMsg) tea.Cmd {
 			m.Message = fmt.Sprintf("Pushing '%s'...", wt.Name)
 
 			// Delegate to tasks system for async execution
-			return tasks.PushWorktree(&m.BaseModel.Ctx, wt.Path)
+			return tasks.PushWorktree(&m.BaseModel.Ctx, wt.Path, nil)
 		}
 		return nil
 
@@ -253,7 +253,7 @@ func (m Model) handleRefresh() tea.Cmd {
 // handleDelete removes a worktree after confirmation.
 func (m Model) handleDelete(name string) tea.Cmd {
 	// Delegate to tasks system for async execution
-	return tasks.RemoveWorktree(&m.BaseModel.Ctx, name, false)
+	return tasks.RemoveWorktree(&m.BaseModel.Ctx, name, nil)
 }
 
 // updateWorktrees updates the internal worktree list and rebuilds the table display.

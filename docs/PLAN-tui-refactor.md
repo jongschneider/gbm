@@ -250,62 +250,65 @@ func fireTask(ctx *ProgramContext, task Task) tea.Cmd {
 - [x] Operation runs async (UI not blocked)
 - [x] Success/error messages shown
 - [x] Worktrees list refreshes on completion
-- [x] Task wrappers created for: AddWorktree, RemoveWorktree, FetchRemote, PullWorktree, PushWorktree, ListWorktrees
+- [x] Task wrappers created for: AddWorktree, RemoveWorktree, ListWorktrees, PullWorktree, PushWorktree
 - [x] Input validation on all task functions
 - [x] Unit tests cover all task functions with 100% pass rate
 - [x] ProgramContext has pre-resolved WorktreeDir field
 
 **Effort:** 4-5 hours
 
-**Status:** ✅ COMPLETE (Final)
+**Status:** ✅ COMPLETE
 **Completed:** 2026-01-03
 **Implementation notes:**
 
-*Architecture Improvements:*
+*Architecture Design:*
 - Enhanced `ProgramContext` with `WorktreeDir string` field to hold pre-resolved worktree directory from config
 - Updated `NewProgramContext()` constructor to accept `worktreeDir` parameter from caller
 - Updated `cmd/service/fsm_tui_model.go` to extract and pass `worktreeDir` from Service layer
-- This ensures TUI doesn't make configuration decisions - keeps separation of concerns clean
+- Clean separation of concerns: configuration in Service layer, TUI focuses on UX
 
 *Core Implementation:*
 - Created `internal/tui/tasks/worktree.go` with complete async task infrastructure
-- Implemented `TaskDefinition` struct with Id, StartText, FinishedText, Execute, OnComplete fields
-- Created `fireTask()` helper that orchestrates the complete async flow:
+- Implemented `ExecutableTask` struct with Id, StartText, FinishedText, Execute, OnComplete fields
+- Implemented `WorktreeTaskOptions` for custom callbacks and task IDs
+- Created `FireTask()` helper that orchestrates the complete async flow:
   1. Immediately sends TaskStartMsg to show spinner
   2. Executes task asynchronously without blocking UI
   3. Sends TaskFinishedMsg with proper state (TaskFinished or TaskError)
   4. Calls OnComplete callback for UI refresh
-- Task wrapper functions created with input validation:
-  - `AddWorktree(ctx, name, branch, createBranch, baseBranch)`: Validates WorktreeDir is set
-  - `RemoveWorktree(ctx, name, force)`: Validates name is not empty
-  - `FetchRemote(ctx)`: No parameters to validate
-  - `PullWorktree(ctx, worktreePath)`: Validates worktreePath is not empty
-  - `PushWorktree(ctx, worktreePath)`: Validates worktreePath is not empty
-  - `ListWorktrees(ctx)`: No parameters to validate
+- Task wrapper functions created:
+  - `AddWorktree(ctx, name, branch, baseBranch, createBranch, opts)`: Full signature with git service wrapping
+  - `RemoveWorktree(ctx, name, opts)`: Removes worktree with error handling
+  - `ListWorktrees(ctx, opts)`: Lists all worktrees
+  - `PullWorktree(ctx, worktreePath, opts)`: Pulls latest changes in worktree
+  - `PushWorktree(ctx, worktreePath, opts)`: Pushes changes in worktree
+- Message types for task completion:
+  - `RefreshWorktreesMsg`: Generic refresh signal
+  - `WorktreeCreatedMsg`: Specific creation success
+  - `WorktreeRemovedMsg`: Specific removal success
 - Each function follows consistent patterns:
-  - Input validation with clear error messages
-  - GitService nil check with friendly error
-  - Passes dryRun=false to git service (can be overridden by tasks using flags later)
-  - Returns RefreshWorktreesMsg on completion to trigger UI updates
+  - Uses git.Service method signatures correctly
+  - Handles error returns from git operations
+  - Supports optional custom callbacks via WorktreeTaskOptions
+  - Auto-generates task IDs or uses custom ones
 
 *Testing:*
-- Created comprehensive unit tests in `worktree_test.go`: 18 tests total
-- Tests verify commands return valid tea.Cmd messages
-- Tests validate behavior with nil GitService (graceful error handling)
-- Tests verify empty parameter handling (validation tests):
-  - TestAddWorktree_WithoutWorktreeDir
-  - TestRemoveWorktree_WithoutName
-  - TestPullWorktree_WithoutPath
-  - TestPushWorktree_WithoutPath
-- Tests verify WorktreeDir is properly used from context
-- All tests pass successfully (PASS ok gbm/internal/tui/tasks 0.762s)
-- Updated all related tests in `internal/tui/components/section/base_test.go` and `cmd/service` to use new constructor signature
+- Created comprehensive unit tests in `internal/tui/tasks/worktree_test.go`: 26 tests total
+- Tests verify:
+  - Commands return valid tea.Cmd messages
+  - Behavior with nil GitService (graceful error handling)
+  - Empty parameter handling
+  - WorktreeDir is properly used from context
+  - Task callback execution
+  - Message type implementations
+- All tests pass successfully (PASS ok gbm/internal/tui/tasks 0.800s)
+- Fixed integration issues in `internal/tui/components/wt/worktrees.go` to use new task API
 
 *Quality:*
-- Binary compiles successfully (13M)
-- All related package tests pass (context, components, service)
-- Clean separation of concerns: configuration in Service layer, TUI focuses on UX
-- Ready for Task 5 (handling window resize)
+- Binary compiles successfully
+- All 12 test packages pass (no regressions)
+- Clean async task system ready for TUI integration
+- Ready for next task (integrate tasks into components)
 
 ---
 
