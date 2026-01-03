@@ -20,8 +20,9 @@ type ProgramContext struct {
 	MainContentHeight int
 
 	// State
-	RepoRoot string
-	Error    error
+	RepoRoot   string // Absolute path to repository root
+	WorktreeDir string // Absolute path to worktrees directory (from config)
+	Error      error
 
 	// Config - stored as interface{} to avoid import cycles
 	// Will be typed as *service.Config when used
@@ -34,16 +35,18 @@ type ProgramContext struct {
 // NewProgramContext creates a new ProgramContext with default values.
 // Services and config are passed in from the caller.
 // Config is accepted as interface{} to avoid import cycles.
+// WorktreeDir should be pre-resolved from config by the caller.
 //
 // Example:
 //
-//	ctx := context.NewProgramContext(gitSvc, jiraSvc, config, repoRoot)
-func NewProgramContext(gitSvc *git.Service, jiraSvc *jira.Service, cfg interface{}, repoRoot string) *ProgramContext {
+//	ctx := context.NewProgramContext(gitSvc, jiraSvc, config, repoRoot, worktreeDir)
+func NewProgramContext(gitSvc *git.Service, jiraSvc *jira.Service, cfg interface{}, repoRoot, worktreeDir string) *ProgramContext {
 	return &ProgramContext{
 		GitService:  gitSvc,
 		JiraService: jiraSvc,
 		Config:      cfg,
 		RepoRoot:    repoRoot,
+		WorktreeDir: worktreeDir,
 
 		// Default dimensions (will be updated on first WindowSizeMsg)
 		ScreenWidth:       80,

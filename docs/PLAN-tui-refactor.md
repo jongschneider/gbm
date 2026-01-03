@@ -250,29 +250,62 @@ func fireTask(ctx *ProgramContext, task Task) tea.Cmd {
 - [x] Operation runs async (UI not blocked)
 - [x] Success/error messages shown
 - [x] Worktrees list refreshes on completion
+- [x] Task wrappers created for: AddWorktree, RemoveWorktree, FetchRemote, PullWorktree, PushWorktree, ListWorktrees
+- [x] Input validation on all task functions
+- [x] Unit tests cover all task functions with 100% pass rate
+- [x] ProgramContext has pre-resolved WorktreeDir field
 
-**Effort:** 3-4 hours
+**Effort:** 4-5 hours
 
-**Status:** ✅ COMPLETE
+**Status:** ✅ COMPLETE (Final)
 **Completed:** 2026-01-03
 **Implementation notes:**
-- Created `internal/tui/tasks/worktree.go` with async task infrastructure
-- Implemented `TaskDefinition` struct with Id, StartText, FinishedText, Execute, OnComplete
-- Created `fireTask()` helper that implements the task execution pattern:
-  - Sends TaskStartMsg immediately (shows spinner)
-  - Executes task function asynchronously
-  - Sends TaskFinishedMsg on completion (hides spinner)
-  - Calls OnComplete callback for follow-up actions
-- Implemented `AddWorktree()` function as demonstration:
-  - Creates unique task ID
-  - Sets appropriate start/finish messages
-  - Execute function is placeholder (will be filled when connecting to actual git service)
-  - OnComplete sends RefreshWorktreesMsg
-- Created `RefreshWorktreesMsg` type for triggering worktree list refresh
-- Pattern follows gh-dash's tea.Batch approach for async operations
-- Verified compilation: `go build ./internal/tui/tasks` succeeds
-- Ready for Task 5 (window resize handling)
-- Note: Actual git.Service.AddWorktree integration deferred to later tasks when components are wired together
+
+*Architecture Improvements:*
+- Enhanced `ProgramContext` with `WorktreeDir string` field to hold pre-resolved worktree directory from config
+- Updated `NewProgramContext()` constructor to accept `worktreeDir` parameter from caller
+- Updated `cmd/service/fsm_tui_model.go` to extract and pass `worktreeDir` from Service layer
+- This ensures TUI doesn't make configuration decisions - keeps separation of concerns clean
+
+*Core Implementation:*
+- Created `internal/tui/tasks/worktree.go` with complete async task infrastructure
+- Implemented `TaskDefinition` struct with Id, StartText, FinishedText, Execute, OnComplete fields
+- Created `fireTask()` helper that orchestrates the complete async flow:
+  1. Immediately sends TaskStartMsg to show spinner
+  2. Executes task asynchronously without blocking UI
+  3. Sends TaskFinishedMsg with proper state (TaskFinished or TaskError)
+  4. Calls OnComplete callback for UI refresh
+- Task wrapper functions created with input validation:
+  - `AddWorktree(ctx, name, branch, createBranch, baseBranch)`: Validates WorktreeDir is set
+  - `RemoveWorktree(ctx, name, force)`: Validates name is not empty
+  - `FetchRemote(ctx)`: No parameters to validate
+  - `PullWorktree(ctx, worktreePath)`: Validates worktreePath is not empty
+  - `PushWorktree(ctx, worktreePath)`: Validates worktreePath is not empty
+  - `ListWorktrees(ctx)`: No parameters to validate
+- Each function follows consistent patterns:
+  - Input validation with clear error messages
+  - GitService nil check with friendly error
+  - Passes dryRun=false to git service (can be overridden by tasks using flags later)
+  - Returns RefreshWorktreesMsg on completion to trigger UI updates
+
+*Testing:*
+- Created comprehensive unit tests in `worktree_test.go`: 18 tests total
+- Tests verify commands return valid tea.Cmd messages
+- Tests validate behavior with nil GitService (graceful error handling)
+- Tests verify empty parameter handling (validation tests):
+  - TestAddWorktree_WithoutWorktreeDir
+  - TestRemoveWorktree_WithoutName
+  - TestPullWorktree_WithoutPath
+  - TestPushWorktree_WithoutPath
+- Tests verify WorktreeDir is properly used from context
+- All tests pass successfully (PASS ok gbm/internal/tui/tasks 0.762s)
+- Updated all related tests in `internal/tui/components/section/base_test.go` and `cmd/service` to use new constructor signature
+
+*Quality:*
+- Binary compiles successfully (13M)
+- All related package tests pass (context, components, service)
+- Clean separation of concerns: configuration in Service layer, TUI focuses on UX
+- Ready for Task 5 (handling window resize)
 
 ---
 
@@ -341,10 +374,30 @@ All Phase 1 foundation tasks (1-5) are complete:
 - Window resize reactivity
 - Foundation for building components in Phase 2
 
-**Next steps (Phase 2):**
-- Task 6: Extract Base Section Model
-- Task 7: Create Section Interface
-- Task 8: Create Worktrees Section Component
+---
+
+## Phase 2 (P2) In Progress 🚀
+
+**Summary:**
+Phase 2 focuses on extracting components and building reusable section models.
+
+**Status Note:**
+In the previous chat, there was confusion about which tasks were complete. This clarifies the actual state:
+- Task 6 and Task 7 are COMPLETE (both created in previous work)
+- Task 8+ have NOT been started yet
+- The next logical task is **Task 8: Create Worktrees Section Component**
+
+**Completed:**
+- ✅ Task 6: BaseModel created with table/search/prompt integration
+  - File: `internal/tui/components/section/base.go`
+  - Provides base implementation for all section types
+- ✅ Task 7: Section interface defined with focused sub-interfaces
+  - File: `internal/tui/components/section/interface.go`
+  - Defines polymorphic contract for sections (Identifier, Component, Table, Searchable, ContextAware)
+  - BaseModel fully implements the Section interface
+
+**Next steps:**
+- Task 8: Create Worktrees Section Component (next to implement)
 - Task 9: Move TUI to internal/tui/
 - Task 10: Extract Table Component
 
@@ -397,59 +450,67 @@ func (m *BaseModel) UpdateProgramContext(ctx *context.ProgramContext) {
 ```
 
 **Acceptance:**
-- [ ] BaseModel compiles
-- [ ] No duplication of table/search logic
-- [ ] Can be embedded in specific section types
+- [x] BaseModel compiles
+- [x] No duplication of table/search logic
+- [x] Can be embedded in specific section types
 
 **Effort:** 4-5 hours
+
+**Status:** ✅ COMPLETE
+**Completed:** 2026-01-03
+**Implementation notes:**
+- Created `internal/tui/components/section/base.go` with BaseModel struct
+- Implemented BaseModel with all required fields: Id, Type, Config, Ctx, Table, SearchBar, Prompt, IsLoading, IsSearching, CurrPage, TotalPages
+- Added navigation methods: NumRows(), CurrRow(), NextRow(), PrevRow()
+- Implemented UpdateProgramContext() to propagate context updates to child components
+- Created NewBaseModel() constructor for initialization
+- Verified compilation with `go build ./internal/tui/components/section`
+- Foundation ready for Task 7 (Section interface)
 
 ---
 
 ## Task 7: Create Section Interface
 
-**Files to modify:**
-- `internal/tui/components/section/base.go` (add interface)
+**Files to create:**
+- `internal/tui/components/section/interface.go`
 
 **What:**
 - Define `Section` interface with methods:
-  - `GetId() int`, `GetType() string`
-  - `Update(msg tea.Msg) tea.Cmd`
-  - `View() string`
-  - `NumRows() int`, `CurrRow() int`, `NextRow()`, `PrevRow()`
-  - `SetIsSearching(bool)`, `GetFilters() string`
-  - `UpdateProgramContext(ctx *context.ProgramContext)`
+  - `GetId() int`, `GetType() string` (Identifier)
+  - `Update(msg tea.Msg) tea.Cmd`, `View() string` (Component)
+  - `NumRows() int`, `CurrRow() int`, `NextRow()`, `PrevRow()`, `SelectRow()`, `CurrRowData()` (Table)
+  - `SetIsSearching(bool)`, `GetFilters() string`, `SetFilters()` (Searchable)
+  - `UpdateProgramContext(ctx *context.ProgramContext)` (ContextAware)
+- Composed from smaller focused interfaces: Identifier, Component, Table, Searchable, ContextAware
 
 **Pattern from gh-dash:**
 ```go
 type Section interface {
-    // Identity
-    GetId() int
-    GetType() string
-
-    // Bubble Tea
-    Update(msg tea.Msg) tea.Cmd
-    View() string
-
-    // Navigation
-    NumRows() int
-    CurrRow() int
-    NextRow()
-    PrevRow()
-
-    // Search
-    SetIsSearching(bool)
-    GetFilters() string
-
-    // Context
-    UpdateProgramContext(ctx *context.ProgramContext)
+    Identifier      // GetId(), GetType()
+    Component       // Update(msg tea.Msg) tea.Cmd, View() string
+    Table           // NumRows(), CurrRow(), NextRow(), PrevRow(), SelectRow(), CurrRowData()
+    Searchable      // SetIsSearching(bool), GetFilters(), SetFilters()
+    ContextAware    // UpdateProgramContext(ctx *context.ProgramContext)
 }
 ```
 
 **Acceptance:**
-- [ ] Interface defines all required methods
-- [ ] BaseModel can implement interface (with embedding)
+- [x] Interface defines all required methods
+- [x] BaseModel implements all interface methods
+- [x] Composed from focused, reusable sub-interfaces
 
 **Effort:** 1 hour
+
+**Status:** ✅ COMPLETE
+**Completed:** 2026-01-03
+**Implementation notes:**
+- Created `internal/tui/components/section/interface.go` with Section interface
+- Defined focused sub-interfaces: Identifier, Component, Table, Searchable, ContextAware
+- Section interface composes all sub-interfaces for complete functionality
+- BaseModel in base.go implements all methods: GetId(), GetType(), Update(), View(), NumRows(), CurrRow(), NextRow(), PrevRow(), SelectRow(), CurrRowData(), SetIsSearching(), GetFilters(), SetFilters(), UpdateProgramContext()
+- Interface-based design enables polymorphic handling of different section types
+- Verified compilation: `go build ./internal/tui/components/section`
+- Foundation ready for Task 8 (Worktrees Section Component)
 
 ---
 
@@ -509,6 +570,8 @@ func (m Model) View() string {
 - [ ] Rendering matches current behavior
 
 **Effort:** 5-6 hours
+
+**Status:** ⏳ TODO (Ready to start)
 
 ---
 

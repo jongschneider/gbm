@@ -38,11 +38,13 @@ func NewFSMModel(ctx context.Context, fsm *WorktreeAddFSM) *FSMModel {
 	// Create program context
 	config := fsm.svc.GetConfig()
 	repoRoot := fsm.svc.RepoRoot
+	worktreeDir := fsm.svc.WorktreeDir
 	programCtx := tuicontext.NewProgramContext(
 		fsm.svc.Git,
 		fsm.svc.Jira,
 		config,
 		repoRoot,
+		worktreeDir,
 	)
 
 	return &FSMModel{

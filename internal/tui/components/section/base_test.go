@@ -11,7 +11,7 @@ import (
 )
 
 func TestNewBaseModel(t *testing.T) {
-	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test")
+	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test", "/tmp/test/worktrees")
 	ctx.ScreenWidth = 80
 	ctx.ScreenHeight = 24
 
@@ -26,7 +26,7 @@ func TestNewBaseModel(t *testing.T) {
 }
 
 func TestBaseModel_Navigation(t *testing.T) {
-	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test")
+	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test", "/tmp/test/worktrees")
 	m := NewBaseModel(1, "test", *ctx)
 
 	// Set up table with columns
@@ -71,7 +71,7 @@ func TestBaseModel_Navigation(t *testing.T) {
 }
 
 func TestBaseModel_SelectRow(t *testing.T) {
-	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test")
+	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test", "/tmp/test/worktrees")
 	m := NewBaseModel(1, "test", *ctx)
 
 	m.Table.SetColumns([]table.Column{
@@ -102,7 +102,7 @@ func TestBaseModel_SelectRow(t *testing.T) {
 }
 
 func TestBaseModel_Search(t *testing.T) {
-	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test")
+	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test", "/tmp/test/worktrees")
 	m := NewBaseModel(1, "test", *ctx)
 
 	assert.False(t, m.IsSearching)
@@ -127,7 +127,7 @@ func TestBaseModel_ImplementsSection(t *testing.T) {
 	// not used directly. It provides base functionality but not full Section interface.
 	// This test verifies that BaseModel provides the core table/search functionality.
 
-	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test")
+	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test", "/tmp/test/worktrees")
 	m := NewBaseModel(1, "test", *ctx)
 
 	// Verify core Section methods are available
@@ -143,7 +143,7 @@ func TestBaseModel_ImplementsSection(t *testing.T) {
 }
 
 func TestBaseModel_RenderHeader(t *testing.T) {
-	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test")
+	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test", "/tmp/test/worktrees")
 	m := NewBaseModel(1, "worktrees", *ctx)
 
 	m.Table.SetColumns([]table.Column{
@@ -169,7 +169,7 @@ func TestBaseModel_RenderHeader(t *testing.T) {
 }
 
 func TestBaseModel_RenderFooter(t *testing.T) {
-	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test")
+	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test", "/tmp/test/worktrees")
 	m := NewBaseModel(1, "test", *ctx)
 
 	m.Table.SetColumns([]table.Column{
@@ -193,7 +193,7 @@ func TestBaseModel_RenderFooter(t *testing.T) {
 }
 
 func TestBaseModel_BaseUpdate_Search(t *testing.T) {
-	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test")
+	ctx := tuicontext.NewProgramContext(nil, nil, nil, "/tmp/test", "/tmp/test/worktrees")
 	m := NewBaseModel(1, "test", *ctx)
 
 	// Test "/" key activates search
