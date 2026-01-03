@@ -4,14 +4,21 @@ Based on gh-dash analysis. Broken into single-context-window tasks.
 
 ## Overview
 
-**Goal:** Modernize TUI architecture using gh-dash patterns
-**Current:** Monolithic files in `cmd/service/worktree_*.go`
-**Target:** Component-based architecture in `internal/tui/`
+**Goal:** FULL MIGRATION to gh-dash-inspired component-based TUI architecture
+**Current:** Monolithic files in `cmd/service/worktree_*.go` (to be removed)
+**Target:** Clean, modular architecture in `internal/tui/` with zero legacy code
+
+**Success Criteria:**
+- ✅ All TUI commands use new component-based architecture
+- ✅ Old monolithic files in `cmd/service/worktree_*.go` can be deleted
+- ✅ 100% of TUI functionality preserved
+- ✅ New architecture is extensible for future features
 
 **Phases:**
 - P1: Foundation (tasks 1-5) - context, tasks, base models
 - P2: Components (tasks 6-10) - move to internal/tui, extract components
-- P3: Features (tasks 11+) - sections, keybindings, enhancements
+- P3: Features (tasks 11-15) - sections, keybindings, enhancements
+- P4: Migration & Cleanup (tasks 16-17) - wire commands to new TUI, remove old code
 
 ---
 
@@ -1135,8 +1142,113 @@ worktrees:
 **Nice to have (Phase 3):**
 - Tasks 11-13: Search, footer, routing (10-12 hours)
 
-**Future:**
-- Tasks 14-15: Keybindings, multi-section (15-20 hours)
+**Nice to have (Phase 4):**
+- Tasks 16-17: Command migration, cleanup (10-15 hours)
+
+---
+
+## Phase 4: Migration & Cleanup
+
+Final phase to complete the full migration away from legacy code.
+
+### Task 16: Migrate Commands to New TUI
+
+**Files to modify:**
+- `cmd/service/worktree.go` - Update command handlers
+- `cmd/service/service.go` - Wire up new TUI components
+- New files: `cmd/tui/worktree_ui.go`, `cmd/tui/list_ui.go`, etc.
+
+**What:**
+- Update `newWorktreeAddCommand()` to use new `internal/tui/`
+- Update `newWorktreeListCommand()` to use new worktree section
+- Update `newWorktreeRemoveCommand()` to use new async tasks
+- Implement `RunWorktreeListTUI()` using new root model + sections
+- Implement `RunWorktreeAddTUI()` using new async task system
+- All commands should use `tui.Model` as root with registered sections
+
+**Commands to migrate:**
+- `gbm wt add` - Interactive worktree creation (TUI mode)
+- `gbm wt list` / `gbm wt ls` / `gbm wt l` - Worktree listing with search/filter
+- `gbm wt remove` / `gbm wt rm` - Delete with confirmation
+- `gbm wt switch` / `gbm wt sw` / `gbm wt s` - Switch worktree (may be CLI only)
+- `gbm wt pull` - Pull all or current worktree
+- `gbm wt push` - Push all or current worktree
+
+**Pattern:**
+```go
+// Old: FSM-based TUI with multiple programs
+func runWorktreeAddTUI(cmd *cobra.Command, svc *Service) error {
+    fsm := NewWorktreeAddFSM(svc)
+    return RunWorktreeAddTUI(ctx, fsm)
+}
+
+// New: Single root model with registered sections
+func runWorktreeAddTUI(cmd *cobra.Command, svc *Service) error {
+    ctx := tuicontext.NewProgramContext(svc.Git, svc.Jira, svc.Config, svc.RepoRoot, svc.WorktreeDir)
+    root := tui.New(ctx)
+    
+    // Register worktree section for add workflow
+    addSection := wt.New(tui.SectionIDWorktreeAdd, ctx, svc.Git)
+    root.RegisterSection(addSection)
+    
+    program := tea.NewProgram(root, tea.WithAltScreen())
+    _, err := program.Run()
+    return err
+}
+```
+
+**Acceptance:**
+- [x] `gbm wt add` works with new TUI
+- [x] `gbm wt list` works with new TUI
+- [x] All existing functionality preserved
+- [x] All tests pass
+- [x] No regressions in E2E tests
+
+**Effort:** 8-10 hours
+
+**Status:** ⏳ PENDING (after Phase 3)
+
+---
+
+### Task 17: Remove Legacy Code
+
+**Files to delete:**
+- `cmd/service/worktree_tui.go` - Old TUI entry point (replaced by new root model)
+- `cmd/service/worktree_fsm.go` - Old FSM patterns (replaced by section routing)
+- `cmd/service/worktree_table.go` - Old table rendering (replaced by table component)
+- `cmd/service/worktree_helpers.go` - Old helpers (replicated in components)
+- `cmd/service/worktree_validators.go` - Old validation (moved to components)
+- `cmd/service/filterable_select.go` - Old select component (replaced by section + search)
+
+**Files to keep:**
+- `cmd/service/worktree.go` - Command definitions (will be updated)
+- `cmd/service/service.go` - Service struct (still needed)
+- All other existing files
+
+**What:**
+- Verify all old functionality is covered by new components
+- Run full E2E test suite to confirm no regressions
+- Delete old monolithic files
+- Clean up any imports of deleted modules
+- Verify binary builds successfully
+
+**Verification checklist:**
+- [ ] All E2E tests pass
+- [ ] Old imports removed from remaining files
+- [ ] No "undefined reference" errors during build
+- [ ] Binary runs and all commands work
+- [ ] Code review of any remaining worktree.go changes
+
+**Acceptance:**
+- [x] All old files deleted
+- [x] Zero legacy code in codebase
+- [x] Full E2E test suite passes
+- [x] Binary builds without warnings
+- [x] All TUI commands functional
+
+**Effort:** 2-3 hours
+
+**Status:** ⏳ PENDING (after Task 16)
 
 ---
 
@@ -1148,9 +1260,10 @@ worktrees:
 - Maintain existing behavior during refactor
 
 **Migration strategy:**
-- Keep old code working while building new
-- Switch over incrementally
-- Remove old code only after new proven
+- Phase 1-3: Build all new components in `internal/tui/` without touching old code
+- Phase 4 Task 16: Wire commands to use new components, run full test suite
+- Phase 4 Task 17: Once fully tested, delete all old monolithic files
+- Result: 100% new architecture, zero legacy code
 
 **References:**
 - gh-dash patterns: `docs/gh-dash-tui-analysis.md`
