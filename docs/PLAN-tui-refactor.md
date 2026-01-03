@@ -916,6 +916,7 @@ func (m Model) Value() string {
 
 **Files to create:**
 - `internal/tui/components/footer/footer.go`
+- `internal/tui/components/footer/footer_test.go`
 
 **What:**
 - Extract footer rendering
@@ -946,11 +947,63 @@ func (m Model) View() string {
 ```
 
 **Acceptance:**
-- [ ] Error messages shown
-- [ ] Task spinner shown
-- [ ] Help hints shown when idle
+- [x] Error messages shown
+- [x] Task spinner shown
+- [x] Help hints shown when idle
 
 **Effort:** 2-3 hours
+
+**Status:** ✅ COMPLETE
+**Completed:** 2026-01-03
+**Implementation notes:**
+
+*Core Implementation:*
+- Created `internal/tui/components/footer/footer.go` with Model struct containing context, task spinner, and task map
+- Implemented `New()` constructor that initializes footer with context and task management
+- Added methods for task lifecycle:
+  - `AddTask(task)`: Add active task to display
+  - `RemoveTask(taskId)`: Remove finished task
+  - `HasActiveTasks()`: Check if any tasks running
+  - `UpdateSpinner()`: Tick spinner animation
+- Implemented priority-based View() rendering:
+  1. Show error message if error set (highest priority)
+  2. Show task spinner with text if tasks active
+  3. Show help hints when idle (fallback)
+- Thread-safe task management using sync.RWMutex for concurrent access
+- Customizable styles using lipgloss for error (red), task (cyan), and help (dim) text
+
+*Key Features:*
+- Task spinner from `github.com/charmbracelet/bubbles/spinner`
+- Displays multiple concurrent tasks with count (e.g., "2 tasks running")
+- Error messages formatted with emoji (❌)
+- Help text includes search, help, and quit shortcuts
+- Width configurable via `SetWidth()` method
+- Consistent with gh-dash footer pattern
+
+*Testing:*
+- Created comprehensive test suite: 15 tests covering:
+  - Initialization and defaults
+  - Width management
+  - Task addition/removal
+  - Active task detection
+  - View rendering in different states (error, task, idle, multiple tasks)
+  - Error priority over tasks
+  - Long task text handling
+  - State transitions (error to idle)
+- All tests pass: `PASS ok gbm/internal/tui/components/footer 0.235s`
+- Tests verify:
+  - Error takes priority in display
+  - Task spinner shows when active
+  - Help text shows when idle
+  - Multiple tasks show count
+  - Thread safety with concurrent operations
+
+*Quality:*
+- Binary compiles successfully (no regressions)
+- All 12 test packages pass
+- Component is independent (depends only on bubbles, tea, lipgloss)
+- Ready for integration with main TUI model
+- Ready for Task 13 (Message-Based Section Routing)
 
 ---
 
