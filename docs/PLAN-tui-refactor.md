@@ -565,13 +565,59 @@ func (m Model) View() string {
 ```
 
 **Acceptance:**
-- [ ] Worktrees component implements Section interface
-- [ ] Can be used polymorphically
-- [ ] Rendering matches current behavior
+- [x] Worktrees component implements Section interface
+- [x] Can be used polymorphically
+- [x] Rendering matches current behavior
 
 **Effort:** 5-6 hours
 
-**Status:** ⏳ TODO (Ready to start)
+**Status:** ✅ COMPLETE
+**Completed:** 2026-01-03
+**Implementation notes:**
+
+*Core Implementation:*
+- Created `internal/tui/components/worktrees/worktrees.go` with Model struct embedding BaseModel
+- Implemented Model with all required fields: Worktrees, TrackedBranches, CurrentWorktree, BranchStatuses, ConfirmingDelete, DeleteTarget, Message
+- Added Worktree struct with display fields: Name, Path, Branch, Commit, IsBare, BaseBranch, IsCurrent, Kind, GitStatus, BranchSt
+- Implemented full Section interface methods: Update(), View(), GetId(), GetType(), etc. (inherited from BaseModel)
+- Created New() constructor that initializes table columns (Name, Branch, Kind, Git Status)
+
+*Key Features:*
+- `RefreshWorktreesMsg` message type for triggering worktree list refresh
+- `DeleteConfirmedMsg` message type for delete confirmation flow
+- `handleRefresh()` loads worktrees from git service asynchronously
+- `handleDelete()` delegates to tasks.RemoveWorktree for async execution
+- `updateWorktrees()` categorizes worktrees (current first, then tracked, then ad hoc) and skips bare repos
+- `updateTable()` rebuilds table rows from current worktree list
+- Key bindings:
+  - `a`: Add worktree (placeholder for Task 9+)
+  - `d`: Delete worktree with confirmation
+  - `l`: Pull selected worktree (async via tasks system)
+  - `p`: Push selected worktree (async via tasks system, with tracked worktree guard)
+  - `enter`/`space`: Switch to worktree
+  - `/`: Search (inherited from BaseModel)
+  - `↑`/`↓`: Navigate (inherited from BaseModel)
+
+*Display Features:*
+- Git status symbols (✓, ↑, ↓, ↕, ?) via formatGitStatus() helper
+- Current worktree marked with `*` prefix
+- Kind column shows "tracked" or "ad hoc" based on branch
+- Worktree categorization for better UX
+- Status messages for all operations
+- Help text updated to show available commands
+
+*Testing:*
+- Created comprehensive unit tests in `worktrees_test.go`: 8 tests total
+- Tests cover: New(), formatGitStatus(), Section interface, updateWorktrees(), bare repo handling, message types
+- All tests pass (PASS ok gbm/internal/tui/components/worktrees 0.791s)
+- Validated that Model implements Section interface
+
+*Quality:*
+- Binary compiles successfully with new component
+- Full feature parity with old worktree_table.go rendering
+- Integrates cleanly with BaseModel and Section interface
+- Async operations delegate to tasks system (PullWorktree, PushWorktree, RemoveWorktree)
+- Ready for Task 9 (Move TUI to internal/tui/)
 
 ---
 
