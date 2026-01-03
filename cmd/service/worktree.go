@@ -4,10 +4,15 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
+	"sync"
 
 	"gbm/internal/git"
 	"gbm/internal/jira"
+	"gbm/internal/tui"
+	tuicontext "gbm/internal/tui/context"
 	"gbm/internal/utils"
 
 	"github.com/spf13/cobra"
@@ -272,14 +277,72 @@ Examples:
 			sortedWorktrees = append(sortedWorktrees, trackedWorktrees...)
 			sortedWorktrees = append(sortedWorktrees, adHocWorktrees...)
 
-			// Display using bubbletea table
-			return runWorktreeTable(sortedWorktrees, trackedBranches, currentWorktree, svc)
+			// Fetch branch statuses concurrently
+			branchStatuses := fetchBranchStatuses(svc, sortedWorktrees)
+
+			// Create program context for TUI
+			ctx := tuicontext.NewProgramContext(
+				svc.Git,
+				svc.Jira,
+				svc.GetConfig(),
+				svc.RepoRoot,
+				svc.WorktreeDir,
+			)
+
+			// Run the TUI
+			selectedPath, err := tui.Run(ctx, sortedWorktrees, trackedBranches, currentWorktree, branchStatuses)
+			if err != nil {
+				return err
+			}
+
+			// Output the selected path to stdout if user made a selection
+			if selectedPath != "" {
+				fmt.Println(selectedPath)
+				fmt.Fprintf(os.Stderr, "✓ Selected worktree: %s\n", filepath.Base(selectedPath))
+			}
+
+			return nil
 		},
 	}
 
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Print commands without executing them")
 
 	return cmd
+}
+
+// fetchBranchStatuses fetches branch statuses for all worktrees concurrently.
+func fetchBranchStatuses(svc *Service, worktrees []git.Worktree) map[string]*git.BranchStatus {
+	// Fetch all worktrees once at repo level for efficiency
+	repoRoot, _ := svc.Git.FindGitRoot(".")
+	if repoRoot != "" {
+		cmd := exec.Command("git", "-C", repoRoot, "fetch", "--all", "--quiet")
+		_ = cmd.Run() // Ignore errors, continue with stale info if fetch fails
+	}
+
+	// Fetch branch statuses concurrently
+	branchStatuses := make(map[string]*git.BranchStatus)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+
+	for _, wt := range worktrees {
+		if wt.IsBare {
+			continue
+		}
+
+		wg.Add(1)
+		go func(worktree git.Worktree) {
+			defer wg.Done()
+			status, err := svc.Git.GetBranchStatus(worktree.Path)
+			if err == nil && status != nil {
+				mu.Lock()
+				branchStatuses[worktree.Name] = status
+				mu.Unlock()
+			}
+		}(wt)
+	}
+	wg.Wait()
+
+	return branchStatuses
 }
 
 func newWorktreeRemoveCommand(svc *Service) *cobra.Command {
