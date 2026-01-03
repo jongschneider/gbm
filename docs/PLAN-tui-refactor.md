@@ -1210,41 +1210,54 @@ func runWorktreeAddTUI(cmd *cobra.Command, svc *Service) error {
 
 ---
 
-### Task 17: Remove Legacy Code
+### Task 17: Remove Legacy TUI Code
 
-**Files to delete:**
+**Files to delete (TUI-specific only):**
 - `cmd/service/worktree_tui.go` - Old TUI entry point (replaced by new root model)
-- `cmd/service/worktree_fsm.go` - Old FSM patterns (replaced by section routing)
-- `cmd/service/worktree_table.go` - Old table rendering (replaced by table component)
-- `cmd/service/worktree_helpers.go` - Old helpers (replicated in components)
-- `cmd/service/worktree_validators.go` - Old validation (moved to components)
-- `cmd/service/filterable_select.go` - Old select component (replaced by section + search)
+- `cmd/service/worktree_fsm.go` - Old FSM patterns for TUI (replaced by section routing)
+- `cmd/service/worktree_table.go` - Old TUI table rendering (replaced by table component)
+- `cmd/service/filterable_select.go` - Old TUI select component (replaced by section + search)
 
-**Files to keep:**
-- `cmd/service/worktree.go` - Command definitions (will be updated)
-- `cmd/service/service.go` - Service struct (still needed)
-- All other existing files
+**Files to conditionally update/delete:**
+- `cmd/service/worktree_helpers.go` - Review for TUI-only helpers vs CLI helpers
+  - Keep: Any helpers used by CLI modes (e.g., validation, formatting)
+  - Delete: Any helpers only used by old TUI (e.g., FSM state display)
+- `cmd/service/worktree_validators.go` - Review for TUI-only vs shared validation
+  - Keep: Any validators used by CLI modes
+  - Delete: Any validators only used by old TUI
+
+**Files to keep (CLI support):**
+- `cmd/service/worktree.go` - Command definitions (contains both CLI and TUI modes)
+  - Keep all CLI functionality
+  - Remove all old TUI code (replace with new TUI entry points)
+- `cmd/service/service.go` - Service struct (still needed for both CLI and TUI)
+- All other existing files (not TUI-related)
 
 **What:**
-- Verify all old functionality is covered by new components
+- Audit `worktree.go` to identify which code is CLI vs TUI
+  - CLI: argument parsing, flag handling, non-interactive logic
+  - TUI: old FSM code, old TUI entry points
+- Audit helpers and validators to identify TUI-only vs shared
+- Delete only TUI-specific code, keep everything supporting CLI
 - Run full E2E test suite to confirm no regressions
-- Delete old monolithic files
-- Clean up any imports of deleted modules
-- Verify binary builds successfully
+- Verify CLI commands still work: `gbm wt add [args]`, `gbm wt switch [args]`, etc.
 
 **Verification checklist:**
+- [ ] CLI modes of all commands still work
+- [ ] TUI modes of all commands work with new architecture
 - [ ] All E2E tests pass
 - [ ] Old imports removed from remaining files
 - [ ] No "undefined reference" errors during build
-- [ ] Binary runs and all commands work
-- [ ] Code review of any remaining worktree.go changes
+- [ ] Binary runs and all CLI commands work
+- [ ] Code review of modified worktree.go and helper files
 
 **Acceptance:**
-- [x] All old files deleted
-- [x] Zero legacy code in codebase
+- [x] Only TUI-specific legacy code deleted
+- [x] All CLI functionality preserved
+- [x] All TUI functionality migrated to new architecture
 - [x] Full E2E test suite passes
 - [x] Binary builds without warnings
-- [x] All TUI commands functional
+- [x] All commands (CLI and TUI modes) functional
 
 **Effort:** 2-3 hours
 
