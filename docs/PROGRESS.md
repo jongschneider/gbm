@@ -166,9 +166,11 @@ Extracting reusable components into `internal/tui/components/`.
 
 ---
 
-## Phase 3: Features 🔄 IN PROGRESS
+## Phase 3: Features 🚀 IN PROGRESS
 
 Integrating components into the TUI and adding enhancements.
+
+**Current Focus:** Section routing and message dispatch infrastructure
 
 ### Task 13: Message-Based Section Routing ✅ 2026-01-03
 
@@ -292,24 +294,28 @@ just test                        # With justfile
 
 ## Next Steps
 
-1. **Complete Task 4** (AddWorktree async task)
-   - Create `internal/tui/tasks/worktree.go`
-   - Implement `fireTask()` helper
-   - Define async task pattern
+1. **Integrate section implementations** 
+   - Create section models that implement Section interface
+   - Use MakeSectionCmd() to wrap commands
+   - Register with root model
+   - Test polymorphic message routing
 
-2. **Complete remaining async tasks** (Task 5-9)
-   - Follow pattern from Task 4
-   - Build out full async operation suite
+2. **Task 14: Configurable Keybindings**
+   - Extend `.gbm/config.yaml` with keybindings section
+   - Parse YAML keybindings
+   - Map keys to actions at runtime
+   - Support custom commands with templates
 
-3. **Integrate components** (Task 13)
-   - Update worktree list model to use table component
-   - Add search filtering to table
-   - Connect footer to main model
+3. **Task 15: Multiple Section Views**
+   - Support multiple worktree sections in config
+   - Each with own filters, layout
+   - Tab navigation between sections
+   - Each with independent state
 
-4. **Polish and test** (Task 14-15)
-   - Keybindings and help
+4. **Polish and E2E testing**
+   - Full workflow testing
    - Error handling and recovery
-   - E2E testing
+   - Integration with shell-integration
 
 ---
 
