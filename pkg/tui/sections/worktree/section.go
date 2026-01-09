@@ -1,0 +1,195 @@
+// Package worktrees provides the worktree list section for TUI.
+package worktrees
+
+import (
+	"context"
+
+	"gbm/pkg/tui"
+	"gbm/pkg/tui/components/footer"
+	"gbm/pkg/tui/components/prompt"
+	"gbm/pkg/tui/components/table"
+
+	tea "github.com/charmbracelet/bubbletea"
+	"github.com/charmbracelet/lipgloss"
+)
+
+// Model represents the worktree list section with table, prompt, and footer.
+type Model struct {
+	table        *table.Model
+	prompt       *prompt.Model
+	footer       *footer.Model
+	statusLoader *StatusLoader
+	worktrees    []WorktreeRow
+	focused      bool
+	selectedPath string
+	ctx          context.Context
+	theme        *tui.Theme
+	width        int
+	height       int
+}
+
+// New creates a new worktree section Model with all child components.
+func New(ctx context.Context, tctx *tui.Context) *Model {
+	if tctx == nil {
+		tctx = tui.NewContext()
+	}
+
+	if tctx.Theme == nil {
+		tctx.Theme = tui.DefaultTheme()
+	}
+
+	// Define table columns for worktree list
+	columns := []table.Column{
+		{
+			Title:    "Name",
+			Width:    20,
+			MinWidth: 10,
+			MaxWidth: 30,
+			Grow:     false,
+			Priority: 0, // Don't hide
+		},
+		{
+			Title:    "Branch",
+			Width:    30,
+			MinWidth: 15,
+			MaxWidth: 50,
+			Grow:     true,
+			Priority: 1, // Hide second if needed
+		},
+		{
+			Title:    "Kind",
+			Width:    8,
+			MinWidth: 6,
+			MaxWidth: 10,
+			Grow:     false,
+			Priority: 3, // Hide third if needed
+		},
+		{
+			Title:    "Status",
+			Width:    12,
+			MinWidth: 8,
+			MaxWidth: 20,
+			Grow:     false,
+			Priority: 2, // Hide after Name
+		},
+	}
+
+	tableModel := table.New(columns, tctx.Theme)
+	promptModel := prompt.New(tctx.Theme)
+	footerModel := footer.New("↑↓ navigate | enter select | l pull | p push | d delete | q quit", tctx.Theme)
+	statusLoader := NewStatusLoader(tctx.GitService)
+
+	return &Model{
+		table:        tableModel,
+		prompt:       promptModel,
+		footer:       footerModel,
+		statusLoader: statusLoader,
+		worktrees:    []WorktreeRow{},
+		focused:      true,
+		selectedPath: "",
+		ctx:          ctx,
+		theme:        tctx.Theme,
+		width:        tctx.Width,
+		height:       tctx.Height,
+	}
+}
+
+// SelectedPath returns the path of the currently selected worktree.
+func (m *Model) SelectedPath() string {
+	return m.selectedPath
+}
+
+// SelectedName returns the name of the currently selected worktree.
+func (m *Model) SelectedName() string {
+	if row := m.table.SelectedRow(); row != nil {
+		if wt, ok := row.Data.(*WorktreeRow); ok {
+			return wt.Name
+		}
+	}
+	return ""
+}
+
+// Init implements the Section interface.
+func (m *Model) Init() tea.Cmd {
+	return nil
+}
+
+// Update implements the Section interface.
+func (m *Model) Update(msg tea.Msg) (tui.Section, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width = msg.Width
+		m.height = msg.Height
+		m.table.SetWidth(m.width)
+		m.table.SetHeight(m.height - 2) // Reserve space for footer
+		m.footer.SetWidth(m.width)
+	}
+
+	return m, nil
+}
+
+// View implements the Section interface.
+func (m *Model) View() string {
+	if m.width == 0 {
+		return ""
+	}
+
+	// Build the layout
+	var parts []string
+
+	// Add table view
+	parts = append(parts, m.table.View())
+
+	// Add prompt if visible
+	if m.prompt.IsVisible() {
+		parts = append(parts, m.prompt.View())
+	}
+
+	// Add footer
+	parts = append(parts, m.footer.View())
+
+	return lipgloss.JoinVertical(lipgloss.Top, parts...)
+}
+
+// Focus implements the Section interface.
+func (m *Model) Focus() tea.Cmd {
+	m.focused = true
+	return m.table.Focus()
+}
+
+// Blur implements the Section interface.
+func (m *Model) Blur() tea.Cmd {
+	m.focused = false
+	return m.table.Blur()
+}
+
+// WithTheme implements the Section interface.
+func (m *Model) WithTheme(theme *tui.Theme) tui.Section {
+	if theme != nil {
+		m.theme = theme
+		m.table = table.New([]table.Column{
+			{Title: "Name", Width: 20, MinWidth: 10, MaxWidth: 30, Grow: false, Priority: 0},
+			{Title: "Branch", Width: 30, MinWidth: 15, MaxWidth: 50, Grow: true, Priority: 1},
+			{Title: "Kind", Width: 8, MinWidth: 6, MaxWidth: 10, Grow: false, Priority: 3},
+			{Title: "Status", Width: 12, MinWidth: 8, MaxWidth: 20, Grow: false, Priority: 2},
+		}, theme)
+		m.prompt = prompt.New(theme)
+		m.footer = footer.New("↑↓ navigate | enter select | l pull | p push | d delete | q quit", theme)
+	}
+	return m
+}
+
+// WithWidth implements the Section interface.
+func (m *Model) WithWidth(width int) tui.Section {
+	m.width = width
+	m.table.SetWidth(width)
+	m.footer.SetWidth(width)
+	return m
+}
+
+// WithHeight implements the Section interface.
+func (m *Model) WithHeight(height int) tui.Section {
+	m.height = height
+	m.table.SetHeight(height - 2) // Reserve space for footer
+	return m
+}

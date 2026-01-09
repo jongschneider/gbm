@@ -394,3 +394,81 @@ The following features can now be implemented:
 3. worktree-section-navigation - Handle keyboard navigation
 
 ---
+
+## Session 9: WorktreeSection Model
+
+### Completed Features
+9. **worktree-section-model** - ✅ COMPLETE
+   - Created pkg/tui/sections/worktree/section.go
+   - Created Model struct with table, prompt, footer, and statusLoader components
+   - Added worktrees []WorktreeRow field for managing worktree data
+   - Added focused, selectedPath, ctx, theme, width, height fields for state management
+   - Implemented New(ctx, tctx) constructor creating all child components:
+     - Initializes table with 4 columns: Name, Branch, Kind, Status
+     - Creates prompt component for confirmations
+     - Creates footer with contextual help text
+     - Creates status loader for async operations
+   - Implemented SelectedPath() accessor returning currently selected worktree path
+   - Implemented SelectedName() accessor for getting selected worktree name
+   - Implemented tui.Section interface methods:
+     - Init() - prepares initial state
+     - Update(msg) - handles all message types including WindowSizeMsg
+     - View() - renders composed table, optional prompt, and footer using lipgloss.JoinVertical
+     - Focus() - delegates to table focus
+     - Blur() - delegates to table blur
+     - WithTheme(theme) - recreates components with new theme
+     - WithWidth(width) - propagates width to child components
+     - WithHeight(height) - propagates height to child components
+   - Implemented responsive layout:
+     - Handles tea.WindowSizeMsg for terminal resize
+     - Propagates dimensions to table (width and height-2 for footer)
+     - Propagates width to footer
+   - Created comprehensive test suite (14 tests) covering:
+     - Constructor with and without TUI context
+     - Nil context handling with defaults
+     - SelectedPath and SelectedName accessors
+     - Focus and Blur lifecycle methods
+     - Theme, Width, Height configuration methods
+     - Init and Update behavior
+     - WindowSizeMsg dimension updates
+     - View rendering with and without dimensions
+   - All tests pass, code compiles with no errors
+
+### Summary
+Implemented the central WorktreeSection Model that orchestrates the table, prompt, footer, and
+status loader components. This model is the core of the worktree list feature and serves as the
+main Section implementation.
+
+**Architecture:**
+- Model wraps four child components in a coordinated layout
+- Table displays worktree list with responsive columns
+- Prompt handles confirmation dialogs for destructive actions
+- Footer shows help text and transient status messages
+- StatusLoader manages async loading of branch status
+
+**Design Decisions:**
+- All child components are created in New() with sensible defaults
+- Dimensions are tracked at the section level and propagated to children
+- View() composes child views using lipgloss for consistent layout
+- WindowSizeMsg handling enables proper terminal resize support
+- Configuration methods (WithTheme, WithWidth, WithHeight) recreate components to ensure consistency
+
+**Component Integration:**
+- Table: 4 columns (Name, Branch, Kind, Status) with responsive layout
+- Prompt: Hidden by default, used for confirmations
+- Footer: Contextual help text: "↑↓ navigate | enter select | l pull | p push | d delete | q quit"
+- StatusLoader: Manages concurrent async status loading with caching
+
+### Next Priority Features
+With the model now complete, the following features can be implemented:
+1. **worktree-section-init** - Load worktrees on startup (Init() implementation)
+2. **worktree-section-status** - Handle StatusLoadedMsg to update UI (Update() extension)
+3. **worktree-section-navigation** - Keyboard navigation and selection
+4. **worktree-section-pull** - Pull action with 'l' key
+5. **worktree-section-push** - Push action with 'p' key
+6. **worktree-section-delete** - Delete action with 'd' key
+
+These features build upon the model to add the interactive behavior and state management needed
+for the full worktree list experience.
+
+---
