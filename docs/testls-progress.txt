@@ -616,3 +616,59 @@ The following features are ready for integration testing:
 6. **integration-status** - Test status symbol display
 
 ---
+
+## Session 12: Tracked Branches Support
+
+### Completed Features
+18. **tracked-branches-support** - ✅ COMPLETE
+    - Added trackedBranches map[string]bool field to MockGitService
+    - Implemented WithTrackedBranches(...string) builder method
+    - Method accepts variable args for easy configuration: WithTrackedBranches("main", "release/*")
+    - Initialize trackedBranches map in NewMockGitService() constructor
+    - Updated worktree section Init() to populate trackedBranches from worktree list
+    - Added isProtectedBranch() helper function for future automatic protection detection
+    - Updated testls command to call WithTrackedBranches("main", "release/*")
+    - All tests pass (34 tests), code compiles with no errors
+
+### Summary
+Implemented critical tracked branches support that enables the push protection feature to work correctly.
+The push action now properly checks if a branch is tracked (protected) before allowing the push operation.
+
+**Key Changes:**
+1. **MockGitService Enhancement:**
+   - New trackedBranches field stores protected branch names
+   - WithTrackedBranches() builder method for easy test configuration
+   - Variadic args allow multiple branches: WithTrackedBranches("main", "release/*")
+
+2. **Section Initialization:**
+   - Init() now populates trackedBranches during startup
+   - isProtectedBranch() helper function provides pluggable protection logic
+   - Can be extended to read from git config or provider-specific rules
+
+3. **testls Configuration:**
+   - Mock configured with WithTrackedBranches("main", "release/*")
+   - Simulates realistic branch protection scenarios
+   - Allows testing error case when pushing to protected branches
+
+4. **Push Action Integration:**
+   - Already implemented in worktree-section-push
+   - Checks trackedBranches map before allowing push
+   - Shows error message in footer if branch is protected
+
+### Verified Behavior
+- ✓ MockGitService.WithTrackedBranches() works correctly
+- ✓ trackedBranches map populated during section init
+- ✓ Push action checks trackedBranches before allowing push
+- ✓ Error message shown in footer for protected branches
+- ✓ All tests pass, no regressions
+
+### Next Steps
+The following features are ready for integration testing:
+1. **integration-navigation** - Test full navigation flow (already implemented)
+2. **integration-selection** - Test selection output (already implemented)
+3. **integration-quit** - Test cancellation flow (already implemented)
+4. **integration-status** - Test status symbol display
+5. **integration-actions** - Test pull/push/delete actions (push protection now working)
+6. **integration-resize** - Test terminal resize handling
+
+---

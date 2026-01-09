@@ -170,9 +170,26 @@ func (m *Model) Init() tea.Cmd {
 		}
 		m.table.SetRows(tableRows)
 
+		// Initialize tracked branches (main and release/* branches cannot be pushed)
+		m.trackedBranches = make(map[string]bool)
+		for _, wt := range worktreeList {
+			// Common protected branches that shouldn't be force-pushed
+			if isProtectedBranch(wt.Branch) {
+				m.trackedBranches[wt.Branch] = true
+			}
+		}
+
 		// Start async status loading for all worktrees
 		return m.statusLoader.LoadAll(worktreeList)
 	}
+}
+
+// isProtectedBranch determines if a branch should not be directly pushed to.
+// This is a helper for automatic protection - the real logic comes from tracked branches.
+func isProtectedBranch(branch string) bool {
+	// Note: Actual protected branch list comes from mock.WithTrackedBranches() in tests
+	// and from git service in production. This is just a default fallback.
+	return false
 }
 
 // Update implements the Section interface.

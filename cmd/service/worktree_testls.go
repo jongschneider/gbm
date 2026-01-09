@@ -108,7 +108,8 @@ func runWorktreeTestlsCommand(cmd *cobra.Command, delayMs int) error {
 	mockGit := testing.NewMockGitService().
 		WithWorktrees(mockWorktrees).
 		WithBranchStatuses(branchStatuses).
-		WithCurrentWorktree(&mockWorktrees[0]) // Set first as current
+		WithCurrentWorktree(&mockWorktrees[0]).  // Set first as current
+		WithTrackedBranches("main", "release/*") // Configure protected branches
 
 	// Apply delay if specified
 	if delayMs > 0 {

@@ -32,6 +32,7 @@ type MockGitService struct {
 	// Worktree-related fields
 	worktrees       []tui.Worktree
 	branchStatuses  map[string]*tui.BranchStatus
+	trackedBranches map[string]bool
 	currentWorktree *tui.Worktree
 }
 
@@ -51,8 +52,9 @@ func NewMockGitService() *MockGitService {
 		existsFunc: func(string) bool {
 			return false
 		},
-		worktrees:      []tui.Worktree{},
-		branchStatuses: make(map[string]*tui.BranchStatus),
+		worktrees:       []tui.Worktree{},
+		branchStatuses:  make(map[string]*tui.BranchStatus),
+		trackedBranches: make(map[string]bool),
 	}
 }
 
@@ -107,6 +109,15 @@ func (m *MockGitService) WithBranchStatuses(statuses map[string]*tui.BranchStatu
 // WithCurrentWorktree sets the current worktree.
 func (m *MockGitService) WithCurrentWorktree(wt *tui.Worktree) *MockGitService {
 	m.currentWorktree = wt
+	return m
+}
+
+// WithTrackedBranches sets which branches are tracked (cannot be pushed).
+func (m *MockGitService) WithTrackedBranches(branches ...string) *MockGitService {
+	m.trackedBranches = make(map[string]bool)
+	for _, branch := range branches {
+		m.trackedBranches[branch] = true
+	}
 	return m
 }
 

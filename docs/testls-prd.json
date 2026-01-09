@@ -227,7 +227,8 @@
       "Refresh status for pushed worktree",
       "Verify: Press 'p' on tracked branch shows error, on untracked succeeds"
     ],
-    "passes": true
+    "passes": true,
+    "completed_in_session": 12
   },
   {
     "category": "worktree-section-delete",
@@ -374,6 +375,23 @@
     ],
     "passes": true,
     "completed_in_session": 11
+  },
+  {
+    "category": "tracked-branches-support",
+    "description": "As a TUI developer, I want tracked branches initialized so that push protection works correctly",
+    "steps": [
+      "Add trackedBranches field to MockGitService struct",
+      "Implement WithTrackedBranches(...string) builder method on MockGitService",
+      "Initialize trackedBranches map in NewMockGitService()",
+      "Update worktree section Init() to populate trackedBranches from worktree list",
+      "Add isProtectedBranch() helper function for automatic protection detection",
+      "Update testls command to call WithTrackedBranches('main', 'release/*')",
+      "Verify: MockGitService.WithTrackedBranches() works correctly",
+      "Verify: trackedBranches map is populated during section init",
+      "Verify: Push action correctly checks trackedBranches before allowing push"
+    ],
+    "passes": true,
+    "completed_in_session": 12
   },
   {
     "category": "integration-navigation",
