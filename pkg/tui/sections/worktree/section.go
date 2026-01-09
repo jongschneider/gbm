@@ -19,19 +19,38 @@ type initFailedMsg struct {
 	err error
 }
 
+// PullCompleteMsg signals that a pull operation completed.
+type PullCompleteMsg struct {
+	Name  string
+	Error error
+}
+
+// PushCompleteMsg signals that a push operation completed.
+type PushCompleteMsg struct {
+	Name  string
+	Error error
+}
+
+// DeleteCompleteMsg signals that a delete operation completed.
+type DeleteCompleteMsg struct {
+	Name  string
+	Error error
+}
+
 // Model represents the worktree list section with table, prompt, and footer.
 type Model struct {
-	table        *table.Model
-	prompt       *prompt.Model
-	footer       *footer.Model
-	statusLoader *StatusLoader
-	worktrees    []WorktreeRow
-	focused      bool
-	selectedPath string
-	ctx          context.Context
-	theme        *tui.Theme
-	width        int
-	height       int
+	table           *table.Model
+	prompt          *prompt.Model
+	footer          *footer.Model
+	statusLoader    *StatusLoader
+	worktrees       []WorktreeRow
+	focused         bool
+	selectedPath    string
+	ctx             context.Context
+	theme           *tui.Theme
+	width           int
+	height          int
+	trackedBranches map[string]bool // Cache for branch tracking status
 }
 
 // New creates a new worktree section Model with all child components.
@@ -86,17 +105,18 @@ func New(ctx context.Context, tctx *tui.Context) *Model {
 	statusLoader := NewStatusLoader(tctx.GitService)
 
 	return &Model{
-		table:        tableModel,
-		prompt:       promptModel,
-		footer:       footerModel,
-		statusLoader: statusLoader,
-		worktrees:    []WorktreeRow{},
-		focused:      true,
-		selectedPath: "",
-		ctx:          ctx,
-		theme:        tctx.Theme,
-		width:        tctx.Width,
-		height:       tctx.Height,
+		table:           tableModel,
+		prompt:          promptModel,
+		footer:          footerModel,
+		statusLoader:    statusLoader,
+		worktrees:       []WorktreeRow{},
+		focused:         true,
+		selectedPath:    "",
+		ctx:             ctx,
+		theme:           tctx.Theme,
+		width:           tctx.Width,
+		height:          tctx.Height,
+		trackedBranches: make(map[string]bool),
 	}
 }
 
@@ -206,6 +226,74 @@ func (m *Model) Update(msg tea.Msg) (tui.Section, tea.Cmd) {
 				return tui.SectionCompleteMsg{Result: m.selectedPath}
 			}
 
+		// Pull: 'l' key
+		case "l":
+			if row := m.table.SelectedRow(); row != nil {
+				if wt, ok := row.Data.(*WorktreeRow); ok {
+					// Mark as loading
+					for i := range m.worktrees {
+						if m.worktrees[i].Name == wt.Name {
+							m.worktrees[i].Loading = true
+							break
+						}
+					}
+					// Update table with loading state
+					tableRows := make([]table.Row, len(m.worktrees))
+					for i, wr := range m.worktrees {
+						tableRows[i] = wr.ToTableRow()
+					}
+					m.table.SetRows(tableRows)
+
+					// Return pull command
+					return m, func() tea.Msg {
+						err := m.statusLoader.git.PullWorktree(wt.Path)
+						return PullCompleteMsg{Name: wt.Name, Error: err}
+					}
+				}
+			}
+
+		// Push: 'p' key
+		case "p":
+			if row := m.table.SelectedRow(); row != nil {
+				if wt, ok := row.Data.(*WorktreeRow); ok {
+					// Check if branch is tracked
+					isTracked := m.trackedBranches[wt.Branch]
+					if isTracked {
+						m.footer.SetMessage("Cannot push tracked branch", footer.MessageError)
+						return m, nil
+					}
+
+					// Mark as loading
+					for i := range m.worktrees {
+						if m.worktrees[i].Name == wt.Name {
+							m.worktrees[i].Loading = true
+							break
+						}
+					}
+					// Update table with loading state
+					tableRows := make([]table.Row, len(m.worktrees))
+					for i, wr := range m.worktrees {
+						tableRows[i] = wr.ToTableRow()
+					}
+					m.table.SetRows(tableRows)
+
+					// Return push command
+					return m, func() tea.Msg {
+						err := m.statusLoader.git.PushWorktree(wt.Path)
+						return PushCompleteMsg{Name: wt.Name, Error: err}
+					}
+				}
+			}
+
+		// Delete: 'd' key
+		case "d":
+			if row := m.table.SelectedRow(); row != nil {
+				if wt, ok := row.Data.(*WorktreeRow); ok {
+					m.prompt.Show(fmt.Sprintf("Delete worktree '%s'?", wt.Name))
+					return m, nil
+				}
+			}
+
 		// Navigation: up/down arrows and j/k vim keys
 		case "up", "k":
 			_, cmd := m.table.Update(msg)
@@ -218,6 +306,93 @@ func (m *Model) Update(msg tea.Msg) (tui.Section, tea.Cmd) {
 		default:
 			_, cmd := m.table.Update(msg)
 			return m, cmd
+		}
+
+	// Handle prompt messages for delete confirmation
+	case prompt.ConfirmMsg:
+		if row := m.table.SelectedRow(); row != nil {
+			if wt, ok := row.Data.(*WorktreeRow); ok {
+				m.prompt.Hide()
+				// Return delete command
+				return m, func() tea.Msg {
+					err := m.statusLoader.git.RemoveWorktree(wt.Name)
+					return DeleteCompleteMsg{Name: wt.Name, Error: err}
+				}
+			}
+		}
+
+	case prompt.CancelMsg:
+		m.prompt.Hide()
+		return m, nil
+
+	// Handle action completion messages
+	case PullCompleteMsg:
+		// Find and update the worktree
+		for i := range m.worktrees {
+			if m.worktrees[i].Name == msg.Name {
+				m.worktrees[i].Loading = false
+				if msg.Error != nil {
+					m.footer.SetMessage(fmt.Sprintf("Pull failed: %v", msg.Error), footer.MessageError)
+					m.worktrees[i].Error = msg.Error
+				} else {
+					m.footer.SetMessage("Pull successful", footer.MessageSuccess)
+					// Refresh status after pull
+					m.statusLoader.Refresh(msg.Name, m.worktrees[i].Path)
+				}
+				break
+			}
+		}
+		// Update table
+		tableRows := make([]table.Row, len(m.worktrees))
+		for i, wr := range m.worktrees {
+			tableRows[i] = wr.ToTableRow()
+		}
+		m.table.SetRows(tableRows)
+
+	case PushCompleteMsg:
+		// Find and update the worktree
+		for i := range m.worktrees {
+			if m.worktrees[i].Name == msg.Name {
+				m.worktrees[i].Loading = false
+				if msg.Error != nil {
+					m.footer.SetMessage(fmt.Sprintf("Push failed: %v", msg.Error), footer.MessageError)
+					m.worktrees[i].Error = msg.Error
+				} else {
+					m.footer.SetMessage("Push successful", footer.MessageSuccess)
+					// Refresh status after push
+					m.statusLoader.Refresh(msg.Name, m.worktrees[i].Path)
+				}
+				break
+			}
+		}
+		// Update table
+		tableRows := make([]table.Row, len(m.worktrees))
+		for i, wr := range m.worktrees {
+			tableRows[i] = wr.ToTableRow()
+		}
+		m.table.SetRows(tableRows)
+
+	case DeleteCompleteMsg:
+		if msg.Error != nil {
+			m.footer.SetMessage(fmt.Sprintf("Delete failed: %v", msg.Error), footer.MessageError)
+		} else {
+			m.footer.SetMessage("Worktree deleted", footer.MessageSuccess)
+			// Remove row from worktrees and table
+			idx := -1
+			for i := range m.worktrees {
+				if m.worktrees[i].Name == msg.Name {
+					idx = i
+					break
+				}
+			}
+			if idx >= 0 {
+				m.worktrees = append(m.worktrees[:idx], m.worktrees[idx+1:]...)
+				tableRows := make([]table.Row, len(m.worktrees))
+				for i, wr := range m.worktrees {
+					tableRows[i] = wr.ToTableRow()
+				}
+				m.table.SetRows(tableRows)
+			}
 		}
 	}
 

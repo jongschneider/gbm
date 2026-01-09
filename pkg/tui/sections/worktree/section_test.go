@@ -412,3 +412,182 @@ func TestQuitWithEsc(t *testing.T) {
 	msg := cmd()
 	assert.IsType(t, tui.SectionCancelMsg{}, msg)
 }
+
+func TestPull(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt1", Path: "/path/to/wt1", Branch: "main"}},
+	})
+
+	// Pull with 'l'
+	keyMsg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'l'}}
+	_, cmd := m.Update(keyMsg)
+
+	// Command should return PullCompleteMsg
+	require.NotNil(t, cmd)
+	msg := cmd()
+	assert.IsType(t, PullCompleteMsg{}, msg)
+}
+
+func TestPush(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "feature", Path: "/path/to/wt1", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "feature", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt1", Path: "/path/to/wt1", Branch: "feature"}},
+	})
+
+	// Push with 'p' on untracked branch
+	keyMsg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}}
+	_, cmd := m.Update(keyMsg)
+
+	// Command should return PushCompleteMsg
+	require.NotNil(t, cmd)
+	msg := cmd()
+	assert.IsType(t, PushCompleteMsg{}, msg)
+}
+
+func TestPushTrackedBranch(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt1", Path: "/path/to/wt1", Branch: "main"}},
+	})
+	// Mark main as tracked
+	m.trackedBranches["main"] = true
+
+	// Push with 'p' on tracked branch
+	keyMsg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}}
+	_, cmd := m.Update(keyMsg)
+
+	// Command should be nil (error displayed in footer instead)
+	assert.Nil(t, cmd)
+}
+
+func TestDelete(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt1", Path: "/path/to/wt1", Branch: "main"}},
+	})
+
+	// Delete with 'd'
+	keyMsg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'d'}}
+	_, cmd := m.Update(keyMsg)
+
+	// Prompt should be shown, no command returned
+	assert.Nil(t, cmd)
+	assert.True(t, m.prompt.IsVisible())
+}
+
+func TestPullCompleteMsg(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.worktrees = []WorktreeRow{
+		{Name: "wt1", Branch: "main", Path: "/path/to/wt1", Loading: true},
+	}
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "⋯"}, Data: &m.worktrees[0]},
+	})
+
+	// Handle pull complete
+	msg := PullCompleteMsg{Name: "wt1", Error: nil}
+	_, _ = m.Update(msg)
+
+	// Worktree should no longer be loading
+	assert.False(t, m.worktrees[0].Loading)
+}
+
+func TestDeleteCompleteMsg(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+			{Name: "wt2", Branch: "feature", Path: "/path/to/wt2", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.worktrees = []WorktreeRow{
+		{Name: "wt1", Branch: "main", Path: "/path/to/wt1"},
+		{Name: "wt2", Branch: "feature", Path: "/path/to/wt2"},
+	}
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "✓"}, Data: &m.worktrees[0]},
+		{Cells: []string{"wt2", "feature", "worktree", "✓"}, Data: &m.worktrees[1]},
+	})
+
+	// Handle delete complete
+	msg := DeleteCompleteMsg{Name: "wt1", Error: nil}
+	_, _ = m.Update(msg)
+
+	// wt1 should be removed
+	assert.Len(t, m.worktrees, 1)
+	assert.Equal(t, "wt2", m.worktrees[0].Name)
+}

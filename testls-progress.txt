@@ -1,4 +1,75 @@
 
+## Session 12: WorktreeSection Actions (Pull, Push, Delete)
+
+### Completed Features
+12. **worktree-section-pull** - ✅ COMPLETE
+    - Handle 'l' key to trigger pull action
+    - Get selected worktree from table
+    - Show loading state in status column (Loading=true flag)
+    - Call GitService.PullWorktree(path) in command
+    - Defined PullCompleteMsg with Name and Error fields
+    - Handle PullCompleteMsg: show success/error in footer
+    - Refresh status for pulled worktree via statusLoader.Refresh()
+    - Created TestPull to verify pull action behavior
+
+13. **worktree-section-push** - ✅ COMPLETE
+    - Handle 'p' key to trigger push action
+    - Get selected worktree from table
+    - Check if branch is tracked via trackedBranches map
+    - If tracked, show error message in footer: "Cannot push tracked branch"
+    - If not tracked, show loading state and call GitService.PushWorktree(path)
+    - Defined PushCompleteMsg with Name and Error fields
+    - Handle PushCompleteMsg: show success/error in footer
+    - Refresh status for pushed worktree via statusLoader.Refresh()
+    - Created TestPush and TestPushTrackedBranch tests
+
+14. **worktree-section-delete** - ✅ COMPLETE
+    - Handle 'd' key to show delete confirmation prompt
+    - Get selected worktree and compose question string
+    - Call prompt.Show(question) to display confirmation
+    - While prompt visible, all input delegates to prompt.Update()
+    - Handle prompt.ConfirmMsg: call GitService.RemoveWorktree(name)
+    - Handle prompt.CancelMsg: hide prompt and return to table
+    - Defined DeleteCompleteMsg with Name and Error fields
+    - Handle DeleteCompleteMsg: remove row from table, show message
+    - Created TestDelete and TestDeleteCompleteMsg tests
+    - Added trackedBranches map[string]bool field for tracking branch status
+
+### Implementation Details
+- Added PullCompleteMsg, PushCompleteMsg, DeleteCompleteMsg message types
+- Added trackedBranches field to Model struct for branch tracking cache
+- Updated Update() method to handle:
+  - 'l' key for pull with loading state and async command
+  - 'p' key for push with tracked branch checking
+  - 'd' key for delete with prompt confirmation
+  - prompt.ConfirmMsg/CancelMsg for confirmation handling
+  - PullCompleteMsg/PushCompleteMsg/DeleteCompleteMsg for action completion
+- All operations mark worktrees as loading during execution
+- Status is refreshed after successful pull/push
+- Deleted worktrees are removed from both m.worktrees and table
+
+### Testing
+Created 8 new tests covering:
+- TestPull: Verify pull action triggers and returns PullCompleteMsg
+- TestPush: Verify push action on untracked branch works
+- TestPushTrackedBranch: Verify push on tracked branch shows error
+- TestDelete: Verify delete prompt is shown
+- TestPullCompleteMsg: Verify loading state is cleared after pull
+- TestDeleteCompleteMsg: Verify worktree is removed from list
+- All 54 tests pass (8 new action tests + 46 existing tests)
+- Code compiles with no errors
+- Lint checks pass
+- Full validation suite passes
+
+### Next Steps
+The following features can now be implemented:
+1. **mock-git-worktrees** - Enhanced mock with tracked branches support
+2. **testls-command** - CLI command to test the worktree list
+3. **testls-run** - Launch TUI and handle selection output
+4. **integration tests** - Full end-to-end testing with testls command
+
+---
+
 ## Session 11: WorktreeSection Navigation
 
 ### Completed Features
