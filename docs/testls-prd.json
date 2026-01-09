@@ -153,7 +153,7 @@
       "Use async.Eval for caching and concurrency",
       "Verify: Status loads asynchronously and sends StatusLoadedMsg"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-section-model",

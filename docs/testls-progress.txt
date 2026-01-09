@@ -334,3 +334,63 @@ The following features can now be implemented:
 3. worktree-section-init - Load worktrees on startup
 
 ---
+
+## Session 8: Status Loader
+
+### Completed Features
+8. **status-loader** - ✅ COMPLETE
+   - Created pkg/tui/sections/worktrees/status.go
+   - Defined StatusLoadedMsg struct with Name, Path, Status, Error fields
+   - Created StatusLoader struct with evaluators map and git service
+   - Implemented NewStatusLoader(git) constructor
+   - Implemented LoadStatus(name, path) tea.Cmd for single worktree:
+     - Creates/reuses async evaluator for path-based caching
+     - Returns tea.Cmd that executes blocking Get() to load status
+     - Sends StatusLoadedMsg with result
+   - Implemented LoadAll(worktrees) tea.Cmd for setting up multiple loads
+   - Implemented Refresh(name, path) tea.Cmd:
+     - Invalidates cache and reloads status
+     - Useful after pull/push/delete operations
+   - Implemented IsLoading(path) bool method
+   - Implemented IsLoaded(path) bool method
+   - Implemented GetStatus(path) method for cached retrieval
+   - Uses async.Eval for caching and blocking status fetches
+   - Created comprehensive test suite (13 tests) covering:
+     - Constructor and initialization
+     - Single status loading
+     - Error handling with ErrorMockGitService
+     - LoadAll() setup
+     - Refresh() invalidation and reload
+     - IsLoading() state tracking
+     - IsLoaded() success tracking
+     - GetStatus() retrieval
+     - Multiple concurrent paths
+     - Caching behavior
+   - All tests pass, code compiles with no errors
+
+### Summary
+Implemented the StatusLoader component that manages async loading of branch status for worktrees.
+Key design decisions:
+
+**Async Loading:**
+- LoadStatus() returns a tea.Cmd that executes the blocking Get() call
+- StatusLoadedMsg carries Name, Path, Status, and Error information
+- Loading happens asynchronously without blocking the TUI event loop
+
+**Caching via async.Eval:**
+- Each worktree path gets its own evaluator instance
+- Subsequent calls to LoadStatus() for the same path reuse the cached evaluator
+- Refresh() invalidates the cache and forces a fresh fetch
+
+**Status Tracking:**
+- IsLoading(path) indicates fetch in progress
+- IsLoaded(path) indicates successful completion
+- GetStatus(path) returns cached status or error
+
+### Next Steps
+The following features can now be implemented:
+1. worktree-section-model - Orchestrates table, prompt, footer, and status loader
+2. worktree-section-init - Load worktrees on startup
+3. worktree-section-navigation - Handle keyboard navigation
+
+---
