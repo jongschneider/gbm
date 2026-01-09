@@ -6,6 +6,7 @@ import (
 
 	testingmocks "gbm/internal/testing"
 	"gbm/pkg/tui"
+	"gbm/pkg/tui/components/table"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/stretchr/testify/assert"
@@ -243,4 +244,171 @@ func TestViewWithZeroWidth(t *testing.T) {
 	view := m.View()
 
 	assert.Empty(t, view)
+}
+
+func TestNavigationArrowUp(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+			{Name: "wt2", Branch: "feature", Path: "/path/to/wt2", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt1", Path: "/path/to/wt1"}},
+		{Cells: []string{"wt2", "feature", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt2", Path: "/path/to/wt2"}},
+	})
+
+	// Navigate down to second row
+	keyMsg := tea.KeyMsg{Type: tea.KeyDown}
+	_, _ = m.Update(keyMsg)
+	assert.Equal(t, 1, m.table.Cursor())
+
+	// Navigate up to first row
+	keyMsg = tea.KeyMsg{Type: tea.KeyUp}
+	_, _ = m.Update(keyMsg)
+	assert.Equal(t, 0, m.table.Cursor())
+}
+
+func TestNavigationVimKeys(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+			{Name: "wt2", Branch: "feature", Path: "/path/to/wt2", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt1", Path: "/path/to/wt1"}},
+		{Cells: []string{"wt2", "feature", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt2", Path: "/path/to/wt2"}},
+	})
+
+	// Navigate down with 'j'
+	keyMsg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'j'}}
+	_, _ = m.Update(keyMsg)
+	assert.Equal(t, 1, m.table.Cursor())
+
+	// Navigate up with 'k'
+	keyMsg = tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'k'}}
+	_, _ = m.Update(keyMsg)
+	assert.Equal(t, 0, m.table.Cursor())
+}
+
+func TestSelectionEnter(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+			{Name: "wt2", Branch: "feature", Path: "/path/to/wt2", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt1", Path: "/path/to/wt1"}},
+		{Cells: []string{"wt2", "feature", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt2", Path: "/path/to/wt2"}},
+	})
+
+	// Select first row with enter
+	keyMsg := tea.KeyMsg{Type: tea.KeyEnter}
+	_, cmd := m.Update(keyMsg)
+
+	// Command should return SectionCompleteMsg with path
+	require.NotNil(t, cmd)
+	msg := cmd()
+	assert.IsType(t, tui.SectionCompleteMsg{}, msg)
+	assert.Equal(t, "/path/to/wt1", m.selectedPath)
+}
+
+func TestSelectionSpace(t *testing.T) {
+	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+		})
+
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: mockGit,
+	}
+
+	m := New(ctx, tctx)
+	m.table.SetRows([]table.Row{
+		{Cells: []string{"wt1", "main", "worktree", "✓"}, Data: &WorktreeRow{Name: "wt1", Path: "/path/to/wt1"}},
+	})
+
+	// Select with space
+	keyMsg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{' '}}
+	_, cmd := m.Update(keyMsg)
+
+	// Command should return SectionCompleteMsg
+	require.NotNil(t, cmd)
+	msg := cmd()
+	assert.IsType(t, tui.SectionCompleteMsg{}, msg)
+}
+
+func TestQuitWithQ(t *testing.T) {
+	ctx := context.Background()
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: testingmocks.NewMockGitService(),
+	}
+
+	m := New(ctx, tctx)
+
+	// Quit with 'q'
+	keyMsg := tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}}
+	_, cmd := m.Update(keyMsg)
+
+	// Command should return SectionCancelMsg
+	require.NotNil(t, cmd)
+	msg := cmd()
+	assert.IsType(t, tui.SectionCancelMsg{}, msg)
+}
+
+func TestQuitWithEsc(t *testing.T) {
+	ctx := context.Background()
+	tctx := &tui.Context{
+		Width:      100,
+		Height:     30,
+		Theme:      tui.DefaultTheme(),
+		GitService: testingmocks.NewMockGitService(),
+	}
+
+	m := New(ctx, tctx)
+
+	// Quit with esc
+	keyMsg := tea.KeyMsg{Type: tea.KeyEsc}
+	_, cmd := m.Update(keyMsg)
+
+	// Command should return SectionCancelMsg
+	require.NotNil(t, cmd)
+	msg := cmd()
+	assert.IsType(t, tui.SectionCancelMsg{}, msg)
 }

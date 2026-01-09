@@ -196,7 +196,7 @@
       "Delegate unhandled keys to table component",
       "Verify: Navigate with arrows/vim keys, select with enter, quit with q/esc"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-section-pull",

@@ -184,6 +184,41 @@ func (m *Model) Update(msg tea.Msg) (tui.Section, tea.Cmd) {
 
 	case initFailedMsg:
 		m.footer.SetMessage(msg.err.Error(), footer.MessageError)
+
+	case tea.KeyMsg:
+		switch msg.String() {
+		// Quit/cancel: q, esc, ctrl+c
+		case "q", "esc":
+			return m, func() tea.Msg {
+				return tui.SectionCancelMsg{}
+			}
+		case "ctrl+c":
+			return m, tea.Quit
+
+		// Select: enter or space
+		case "enter", " ":
+			if row := m.table.SelectedRow(); row != nil {
+				if wt, ok := row.Data.(*WorktreeRow); ok {
+					m.selectedPath = wt.Path
+				}
+			}
+			return m, func() tea.Msg {
+				return tui.SectionCompleteMsg{Result: m.selectedPath}
+			}
+
+		// Navigation: up/down arrows and j/k vim keys
+		case "up", "k":
+			_, cmd := m.table.Update(msg)
+			return m, cmd
+		case "down", "j":
+			_, cmd := m.table.Update(msg)
+			return m, cmd
+
+		// Default: delegate to table
+		default:
+			_, cmd := m.table.Update(msg)
+			return m, cmd
+		}
 	}
 
 	return m, nil
