@@ -131,9 +131,9 @@
       "Implement ToTableRow() method returning table.Row",
       "Mark current worktree with '* ' prefix in Name cell",
       "Implement formatStatus() helper for status symbols",
-      "Show '\u22ef' for loading, '\u2717' for error, '\u2014' for N/A",
-      "Show '\u2713' for up-to-date, '?' for no remote",
-      "Show '\u2191 N' for ahead, '\u2193 N' for behind, '\u2195 N\u2191M\u2193' for diverged",
+      "Show '⋯' for loading, '✗' for error, '—' for N/A",
+      "Show '✓' for up-to-date, '?' for no remote",
+      "Show '↑ N' for ahead, '↓ N' for behind, '↕ N↑M↓' for diverged",
       "Verify: WorktreeRow converts to displayable table row correctly"
     ],
     "passes": true
@@ -211,7 +211,7 @@
       "Refresh status for pulled worktree",
       "Verify: Press 'l', see loading, then updated status"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-section-push",
@@ -226,7 +226,7 @@
       "Refresh status for pushed worktree",
       "Verify: Press 'p' on tracked branch shows error, on untracked succeeds"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-section-delete",
@@ -242,7 +242,7 @@
       "Handle DeleteCompleteMsg: remove row from table, show message",
       "Verify: Press 'd', confirm with y, worktree removed from list"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-section-status",
@@ -255,7 +255,7 @@
       "Update table via SetRows()",
       "Verify: Status column shows spinner then resolves to symbol"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-section-resize",
@@ -269,7 +269,7 @@
       "Propagate width to footer via SetWidth()",
       "Verify: Resize terminal, table and footer adjust correctly"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-section-view",
@@ -281,7 +281,7 @@
       "Ensure consistent width across components",
       "Verify: View renders table, optional prompt, and footer"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "mock-git-worktrees",
@@ -304,7 +304,7 @@
     "description": "As a TUI developer, I want mock GitService operations so that I can test actions",
     "steps": [
       "Implement ListWorktrees() returning mock worktrees with delay",
-      "Implement GetBranchStatus(path) looking up status by path\u2192branch",
+      "Implement GetBranchStatus(path) looking up status by path→branch",
       "Implement PullWorktree(path) simulating pull with delay",
       "Implement PushWorktree(path) simulating push with delay",
       "Implement RemoveWorktree(name) removing from mock list",
@@ -442,12 +442,12 @@
     "description": "As a user, I want to see status symbols so that I know sync state",
     "steps": [
       "Launch testls, see status column",
-      "Up-to-date worktree shows '\u2713'",
-      "Ahead worktree shows '\u2191 N'",
-      "Behind worktree shows '\u2193 N'",
-      "Diverged worktree shows '\u2195 N\u2191M\u2193'",
+      "Up-to-date worktree shows '✓'",
+      "Ahead worktree shows '↑ N'",
+      "Behind worktree shows '↓ N'",
+      "Diverged worktree shows '↕ N↑M↓'",
       "No remote worktree shows '?'",
-      "During load, shows '\u22ef'",
+      "During load, shows '⋯'",
       "Verify: All status symbols display correctly"
     ],
     "passes": false
