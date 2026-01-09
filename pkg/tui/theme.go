@@ -22,16 +22,16 @@ func DefaultTheme() *Theme {
 	return &Theme{
 		Focused: FieldStyles{
 			// Bright, bold styles for focused fields
-			Title:       lipgloss.NewStyle().Bold(true).Foreground(lipgloss.Color("86")).Underline(true),
+			Title:       lipgloss.NewStyle().Bold(true).Foreground(ColorFocused).Underline(true),
 			Description: lipgloss.NewStyle().Foreground(lipgloss.Color("246")).Italic(true),
-			Input:       lipgloss.NewStyle().Foreground(lipgloss.Color("255")).Background(lipgloss.Color("238")).Bold(true),
-			Error:       lipgloss.NewStyle().Foreground(lipgloss.Color("196")).Bold(true),
+			Input:       lipgloss.NewStyle().Foreground(lipgloss.Color("255")).Background(ColorBorder).Bold(true),
+			Error:       lipgloss.NewStyle().Foreground(ColorError).Bold(true),
 		},
 		Blurred: FieldStyles{
 			// Muted styles for blurred fields
-			Title:       lipgloss.NewStyle().Foreground(lipgloss.Color("240")),
-			Description: lipgloss.NewStyle().Foreground(lipgloss.Color("235")),
-			Input:       lipgloss.NewStyle().Foreground(lipgloss.Color("243")),
+			Title:       lipgloss.NewStyle().Foreground(ColorMuted),
+			Description: lipgloss.NewStyle().Foreground(ColorBackground),
+			Input:       lipgloss.NewStyle().Foreground(ColorInfo),
 			Error:       lipgloss.NewStyle().Foreground(lipgloss.Color("124")),
 		},
 	}

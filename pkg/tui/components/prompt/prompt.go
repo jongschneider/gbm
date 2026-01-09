@@ -111,16 +111,16 @@ func (m *Model) View() string {
 
 	// Styles for the prompt
 	questionStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("229")).
+		Foreground(tui.ColorHighlight).
 		Bold(true)
 
 	selectedStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("229")).
-		Background(lipgloss.Color("57")).
+		Foreground(tui.ColorHighlight).
+		Background(tui.ColorSelectionBg).
 		Padding(0, 1)
 
 	unselectedStyle := lipgloss.NewStyle().
-		Foreground(lipgloss.Color("244")).
+		Foreground(tui.ColorMuted).
 		Padding(0, 1)
 
 	// Build the view

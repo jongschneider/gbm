@@ -94,19 +94,19 @@ func (m *Model) rebuildTable() {
 	s := table.DefaultStyles()
 	s.Header = s.Header.
 		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(lipgloss.Color("240")).
+		BorderForeground(tui.ColorMuted).
 		BorderBottom(true).
 		Bold(false)
 
 	if m.focused {
 		s.Selected = s.Selected.
-			Foreground(lipgloss.Color("229")).
-			Background(lipgloss.Color("57")).
+			Foreground(tui.ColorHighlight).
+			Background(tui.ColorSelectionBg).
 			Bold(false)
 	} else {
 		s.Selected = s.Selected.
-			Foreground(lipgloss.Color("244")).
-			Background(lipgloss.Color("238")).
+			Foreground(tui.ColorMuted).
+			Background(tui.ColorBorder).
 			Bold(false)
 	}
 
@@ -176,7 +176,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 func (m *Model) View() string {
 	baseStyle := lipgloss.NewStyle().
 		BorderStyle(lipgloss.NormalBorder()).
-		BorderForeground(lipgloss.Color("240"))
+		BorderForeground(tui.ColorMuted)
 
 	return baseStyle.Render(m.table.View())
 }

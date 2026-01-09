@@ -72,15 +72,15 @@ func (m *Model) View() string {
 	var msgStyle lipgloss.Style
 	switch m.msgStyle {
 	case MessageSuccess:
-		msgStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("46")) // Green
+		msgStyle = lipgloss.NewStyle().Foreground(tui.ColorSuccess)
 	case MessageError:
-		msgStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("196")) // Red
+		msgStyle = lipgloss.NewStyle().Foreground(tui.ColorError)
 	default: // MessageInfo
-		msgStyle = lipgloss.NewStyle().Foreground(lipgloss.Color("243")) // Gray
+		msgStyle = lipgloss.NewStyle().Foreground(tui.ColorInfo)
 	}
 
 	// Help text style
-	helpStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("243"))
+	helpStyle := lipgloss.NewStyle().Foreground(tui.ColorInfo)
 
 	// If message is present, show it
 	if m.message != "" {
