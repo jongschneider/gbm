@@ -46,7 +46,7 @@
       "Implement Focus, Blur methods for lifecycle management",
       "Verify: Table displays rows and allows navigation with arrow keys"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "table-responsive",

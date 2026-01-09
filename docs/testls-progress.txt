@@ -67,3 +67,69 @@ The following features can now be implemented:
 3. footer-component - Footer with help text and messages
 4. worktree-row - Data type representing worktree state for display
 
+---
+
+## Session 3: Table Component
+
+### Completed Features
+3. **table-component** - ✅ COMPLETE
+   - Created pkg/tui/components/table/table.go
+   - Defined Column struct with Title, Width, MinWidth, MaxWidth, Grow, Priority fields
+   - Defined Row struct with Cells []string and Data any fields
+   - Created Model struct wrapping bubbles/table with theme support
+   - Implemented New(columns, theme) constructor function
+   - Implemented SetRows(rows []Row) method
+   - Implemented SelectedRow() *Row method returning current selection
+   - Implemented Cursor() int method returning current position
+   - Implemented Init, Update, View Bubble Tea methods
+   - Implemented Focus, Blur methods for lifecycle management
+   - Implemented SetWidth(), SetHeight(), computeColumnWidths() for responsive layout
+   - Added helper methods: IsFocused(), RowCount()
+   - Created comprehensive test suite (11 tests) covering:
+     - Construction and initialization
+     - Row management
+     - Arrow key navigation (up/down)
+     - Vim key navigation (j/k)
+     - Focus/blur state management
+     - View rendering
+     - Width/height configuration
+     - Column priority handling
+   - All tests pass, code compiles with no errors
+
+### Summary
+Implemented a reusable table component that wraps the bubbles/table library with additional features:
+
+**Column Configuration:**
+- Base width with MinWidth/MaxWidth constraints
+- Grow flag for columns that should expand to fill space
+- Priority for determining which columns to hide when space is limited
+
+**Row Management:**
+- Cells array for display values
+- Data field for arbitrary associated data (enables type-safe retrieval)
+
+**Navigation:**
+- Arrow keys (up/down) for standard navigation
+- Vim keys (j/k) for power users
+- Delegates to bubbles/table for actual cursor management
+
+**Responsive Layout:**
+- SetWidth() triggers column recalculation
+- computeColumnWidths() implements the responsive algorithm:
+  1. Start with base widths
+  2. Hide low-priority columns if too narrow
+  3. Distribute extra space to Grow columns
+  4. Respect MinWidth/MaxWidth constraints
+
+**Styling:**
+- Theme-aware with focus/blur visual states
+- Border styling consistent with existing TUI components
+- Selected row highlighting changes based on focus state
+
+### Next Steps
+The following features can now be implemented:
+1. table-responsive - Additional responsive layout testing (partially implemented)
+2. prompt-component - Confirmation prompt for destructive actions
+3. footer-component - Footer with help text and messages
+4. worktree-row - Data type representing worktree state for display
+
