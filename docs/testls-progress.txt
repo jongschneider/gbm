@@ -172,3 +172,62 @@ The following features can now be implemented:
 2. footer-component - Footer with help text and messages
 3. worktree-row - Data type representing worktree state for display
 
+---
+
+## Session 5: Prompt Component
+
+### Completed Features
+5. **prompt-component** - ✅ COMPLETE
+   - Created pkg/tui/components/prompt/prompt.go
+   - Defined ConfirmMsg struct for confirm signal
+   - Defined CancelMsg struct for cancel signal
+   - Created Model struct with visible, question, selected, theme fields
+   - Implemented New(theme) constructor (hidden by default)
+   - Implemented Show(question string) method
+   - Implemented Hide() method
+   - Implemented IsVisible() bool method
+   - Handle y/Y key for immediate confirm (returns ConfirmMsg)
+   - Handle n/N/esc key for immediate cancel (returns CancelMsg)
+   - Handle left/right/h/l/tab to toggle Yes/No selection
+   - Handle enter to confirm current selection
+   - Implemented View() rendering: 'Question? [Yes] No' format
+   - Selection defaults to "No" for safety on destructive actions
+   - Created comprehensive test suite (17 tests) covering:
+     - Construction and initialization
+     - Show/hide lifecycle
+     - Immediate confirm keys (y/Y)
+     - Immediate cancel keys (n/N/esc)
+     - Toggle selection (left/right/h/l/tab)
+     - Enter confirms current selection
+     - Ignores input when hidden
+     - View rendering
+   - All tests pass, code compiles with no errors
+
+### Summary
+Implemented an inline confirmation prompt component for confirming destructive actions like
+deleting worktrees. Key design decisions:
+
+**Safety First:**
+- Selection defaults to "No" to prevent accidental confirmations
+- Show() resets selection to "No" each time
+
+**Multiple Input Methods:**
+- Quick keys: y/Y for immediate confirm, n/N/esc for immediate cancel
+- Arrow/vim navigation: left/h selects Yes, right/l selects No
+- Tab toggles between options
+- Enter confirms the current selection
+
+**Hidden by Default:**
+- Component starts hidden and returns empty view when not visible
+- Input is ignored when hidden to prevent accidental triggers
+
+**Theme Support:**
+- Accepts theme for consistent styling with other components
+- Falls back to DefaultTheme() if nil provided
+
+### Next Steps
+The following features can now be implemented:
+1. footer-component - Footer with help text and messages
+2. worktree-row - Data type representing worktree state for display
+3. status-loader - Async status loading for branch status
+

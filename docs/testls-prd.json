@@ -82,7 +82,7 @@
       "Implement View() rendering: 'Question? [Yes] No' format",
       "Verify: Prompt appears, responds to keys, and sends correct messages"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "footer-component",
