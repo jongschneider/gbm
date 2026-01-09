@@ -61,7 +61,7 @@
       "Handle WindowSizeMsg to update dimensions",
       "Verify: Resize terminal and see columns adjust appropriately"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "prompt-component",

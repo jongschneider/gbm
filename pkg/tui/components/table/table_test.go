@@ -215,3 +215,32 @@ func TestColumnPriority(t *testing.T) {
 	view := m.View()
 	assert.NotEmpty(t, view)
 }
+
+func TestWindowSizeMsg(t *testing.T) {
+	columns := []Column{
+		{Title: "Name", Width: 20, Grow: true},
+		{Title: "Status", Width: 10},
+	}
+	m := New(columns, nil)
+
+	rows := []Row{
+		{Cells: []string{"Row 1", "OK"}, Data: "data1"},
+	}
+	m.SetRows(rows)
+
+	// Send WindowSizeMsg
+	m, cmd := m.Update(tea.WindowSizeMsg{Width: 120, Height: 30})
+
+	// Should return nil command (no side effects)
+	assert.Nil(t, cmd)
+
+	// Width and height should be updated
+	assert.Equal(t, 120, m.width)
+	assert.Equal(t, 30, m.height)
+
+	// Table should still render correctly
+	view := m.View()
+	assert.Contains(t, view, "Name")
+	assert.Contains(t, view, "Status")
+	assert.Contains(t, view, "Row 1")
+}

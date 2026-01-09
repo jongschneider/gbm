@@ -150,6 +150,11 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 	var cmd tea.Cmd
 
 	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.SetWidth(msg.Width)
+		m.SetHeight(msg.Height)
+		return m, nil
+
 	case tea.KeyMsg:
 		// Handle vim-style navigation
 		switch msg.String() {

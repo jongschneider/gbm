@@ -133,3 +133,42 @@ The following features can now be implemented:
 3. footer-component - Footer with help text and messages
 4. worktree-row - Data type representing worktree state for display
 
+---
+
+## Session 4: Table Responsive Layout
+
+### Completed Features
+4. **table-responsive** - ✅ COMPLETE
+   - SetWidth(width int) method was already implemented (triggers column recalculation)
+   - SetHeight(height int) method was already implemented
+   - computeColumnWidths() private method was already implemented
+   - Algorithm: Start with base widths, hide low-priority columns - already done
+   - Algorithm: Distribute extra space to Grow columns proportionally - already done
+   - Algorithm: Respect MinWidth and MaxWidth constraints - already done
+   - **Added**: Handle tea.WindowSizeMsg in Update() method to update dimensions
+   - Added test TestWindowSizeMsg verifying width/height update and view rendering
+   - All 12 tests pass, code compiles with no errors
+
+### Summary
+The table-responsive feature was partially implemented in Session 3 but was missing the
+WindowSizeMsg handling in the Update method. This session added:
+
+1. **WindowSizeMsg handling**: The Update() method now handles tea.WindowSizeMsg by calling
+   SetWidth(msg.Width) and SetHeight(msg.Height), enabling automatic responsive layout
+   when the terminal is resized.
+
+2. **Test coverage**: Added TestWindowSizeMsg to verify that the WindowSizeMsg updates
+   the model dimensions and the table continues to render correctly.
+
+With this change, the table component now fully supports responsive layout:
+- On terminal resize, WindowSizeMsg triggers column width recalculation
+- Low-priority columns are hidden when space is limited
+- Grow columns expand to fill available space
+- MinWidth/MaxWidth constraints are respected
+
+### Next Steps
+The following features can now be implemented:
+1. prompt-component - Confirmation prompt for destructive actions
+2. footer-component - Footer with help text and messages
+3. worktree-row - Data type representing worktree state for display
+
