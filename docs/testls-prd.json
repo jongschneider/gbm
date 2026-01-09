@@ -99,7 +99,7 @@
       "Style messages according to MessageStyle (success=green, error=red)",
       "Verify: Footer displays help text and styled messages"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-row",
