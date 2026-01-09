@@ -280,3 +280,57 @@ The following features can now be implemented:
 2. status-loader - Async status loading for branch status
 3. worktree-section-model - Orchestrates table, prompt, and footer
 
+
+## Session 7: WorktreeRow Data Type
+
+### Completed Features
+7. **worktree-row** - ✅ COMPLETE
+   - Created pkg/tui/sections/worktrees/row.go
+   - Defined WorktreeRow struct with Name, Branch, Path, Kind, IsCurrent fields
+   - Added Status *BranchStatus field for sync status
+   - Added Loading bool and Error error fields for async state
+   - Implemented ToTableRow() method returning table.Row
+   - Marked current worktree with '* ' prefix in Name cell
+   - Implemented formatStatus() helper for status symbols:
+     - Shows '⋯' for loading
+     - Shows '✗' for error
+     - Shows '—' for N/A (nil status)
+     - Shows '✓' for up-to-date
+     - Shows '?' for no remote tracking branch
+     - Shows '↑ N' for ahead of remote
+     - Shows '↓ N' for behind remote
+     - Shows '↕ N↑M↓' for diverged (both ahead and behind)
+   - Implemented NewWorktreeRow() constructor
+   - Created comprehensive test suite (6 tests + subtests) covering:
+     - Construction from tui.Worktree
+     - Table row conversion
+     - All status symbol formats
+     - Data field retrieval
+     - Current indicator marking
+   - All 11 tests pass, code compiles with no errors
+
+### Summary
+Implemented the WorktreeRow data type that serves as the bridge between tui.Worktree data
+and the table display. Key design decisions:
+
+**Status Display:**
+- formatStatus() handles all possible branch sync states with ASCII symbols
+- Loading state shows spinner (⋯) during async fetch
+- Errors show (✗) with the Error field storing exception details
+- No remote tracking shows (?) instead of N/A
+- Diverged state combines ahead/behind counts (↕ N↑M↓)
+
+**Current Indicator:**
+- Current worktree marked with '* ' prefix in Name cell for quick visual identification
+
+**Data Preservation:**
+- ToTableRow() stores the WorktreeRow instance in table.Row.Data field
+- Enables type-safe retrieval of full row data when user interacts with table
+
+### Next Steps
+The following features can now be implemented:
+1. status-loader - Async status loading for branch status
+2. worktree-section-model - Orchestrates table, prompt, and footer
+3. worktree-section-init - Load worktrees on startup
+
+---

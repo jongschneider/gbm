@@ -15,6 +15,25 @@
     "passes": true
   },
   {
+    "category": "theme-color-constants",
+    "description": "As a TUI developer, I want color constants in theme package so that I can ensure consistent colors across all components",
+    "steps": [
+      "Create pkg/tui/colors.go with color constants",
+      "Define ColorSuccess constant (green color 46)",
+      "Define ColorError constant (red color 196)",
+      "Define ColorInfo constant (gray color 243)",
+      "Define ColorWarning constant (yellow color 226)",
+      "Define ColorFocused constant (cyan color 86)",
+      "Define ColorMuted constant (gray color 240)",
+      "Define ColorBorder constant for component borders",
+      "Update footer.go to use color constants",
+      "Update prompt.go to use color constants",
+      "Update theme.go to use color constants where applicable",
+      "Verify: All components use constants, code compiles with no errors"
+    ],
+    "passes": false
+  },
+  {
     "category": "git-service-extension",
     "description": "As a TUI developer, I want extended GitService interface so that worktree list can fetch worktree and status data",
     "steps": [
@@ -117,7 +136,7 @@
       "Show '↑ N' for ahead, '↓ N' for behind, '↕ N↑M↓' for diverged",
       "Verify: WorktreeRow converts to displayable table row correctly"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "status-loader",
