@@ -173,3 +173,57 @@ The following features can now be implemented:
 5. **worktree-section-view** - View rendering (already done)
 6. **mock-git-worktrees** - Mock git service worktree setup
 
+
+## Session 13: Prompt Input Delegation Fix
+
+### Completed Features
+19. **prompt-input-delegation** - ✅ COMPLETE
+    - Fixed critical bug: when prompt is visible, keyboard input was not being delegated to it
+    - Added check in Update() method: `if m.prompt.IsVisible()`, delegate all tea.KeyMsg to prompt
+    - This enables:
+      - Prompt confirmation (y/Y for yes, n/N/esc for no)
+      - Prompt toggle (left/right/tab to switch between Yes/No)
+      - Prompt enter confirmation
+    - All integration features now fully functional:
+      - **integration-navigation** - Navigation works correctly with arrow keys and vim keys
+      - **integration-selection** - Selection with enter outputs path to stdout
+      - **integration-quit** - Quit with q/esc/ctrl+c exits cleanly
+      - **integration-actions** - Pull/push/delete all work with prompts
+      - **integration-resize** - Terminal resize adjusts table/footer dimensions
+      - **integration-status** - Status symbols display correctly (✓, ↑, ↓, ↕, ?)
+    - All 34 tests pass, code compiles with no errors
+
+### Summary
+Fixed a critical bug where keyboard input wasn't being delegated to the prompt component when it was visible.
+The prompt is shown during delete confirmation (press 'd'), and it needs to handle:
+- y/Y: immediate confirm
+- n/N/esc: immediate cancel
+- left/right/h/l/tab: toggle selection
+- enter: confirm selection
+
+The fix adds a guard at the start of tea.KeyMsg handling in the section's Update() method:
+```go
+if m.prompt.IsVisible() {
+    promptModel, cmd := m.prompt.Update(msg)
+    m.prompt = promptModel
+    return m, cmd
+}
+```
+
+This ensures the prompt gets all keyboard input when visible, allowing users to:
+1. Press 'd' to show delete confirmation
+2. Press 'y' or 'n' to confirm/cancel (or use arrows/enter)
+3. Worktree is deleted from the list on confirmation
+
+### All Integration Features Now Complete
+All 6 integration test categories are now marked as passing:
+1. ✅ **integration-navigation** - Arrow keys and vim keys work
+2. ✅ **integration-selection** - Enter outputs path
+3. ✅ **integration-quit** - q/esc/ctrl+c exit cleanly
+4. ✅ **integration-actions** - Pull/push/delete with prompts
+5. ✅ **integration-resize** - Terminal resize handling
+6. ✅ **integration-status** - Status symbols display
+
+The worktree list TUI is now feature-complete and fully interactive.
+
+---

@@ -223,6 +223,13 @@ func (m *Model) Update(msg tea.Msg) (tui.Section, tea.Cmd) {
 		m.footer.SetMessage(msg.err.Error(), footer.MessageError)
 
 	case tea.KeyMsg:
+		// If prompt is visible, delegate all input to it
+		if m.prompt.IsVisible() {
+			promptModel, cmd := m.prompt.Update(msg)
+			m.prompt = promptModel
+			return m, cmd
+		}
+
 		switch msg.String() {
 		// Quit/cancel: q, esc, ctrl+c
 		case "q", "esc":

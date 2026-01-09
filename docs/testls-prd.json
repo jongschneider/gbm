@@ -405,7 +405,8 @@
       "Cursor wraps at boundaries",
       "Verify: All navigation keys work correctly"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 13
   },
   {
     "category": "integration-selection",
@@ -418,7 +419,8 @@
       "Success message printed to stderr",
       "Verify: path=$(gbm wt testls) captures correct path"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 13
   },
   {
     "category": "integration-quit",
@@ -431,7 +433,8 @@
       "Press ctrl+c, same behavior",
       "Verify: All quit methods exit cleanly"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 13
   },
   {
     "category": "integration-actions",
@@ -446,7 +449,8 @@
       "Press 'd' again, press 'y' to confirm, row removed",
       "Verify: All actions work with appropriate feedback"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 13
   },
   {
     "category": "integration-resize",
@@ -460,7 +464,8 @@
       "Only essential columns remain",
       "Verify: Table adapts to terminal width changes"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 13
   },
   {
     "category": "integration-status",
@@ -475,6 +480,7 @@
       "During load, shows '⋯'",
       "Verify: All status symbols display correctly"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 13
   }
 ]
