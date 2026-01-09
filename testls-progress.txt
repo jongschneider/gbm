@@ -227,3 +227,49 @@ All 6 integration test categories are now marked as passing:
 The worktree list TUI is now feature-complete and fully interactive.
 
 ---
+
+## Session 14: Fix Message Handler in testls Wrapper
+
+### Completed Features
+20. **testls-message-handlers** - ✅ COMPLETE
+    - Fixed critical bug: SectionCompleteMsg and SectionCancelMsg were not being handled by wrapper
+    - Added message type checks in testlsWrapperModel.Update()
+    - When SectionCompleteMsg is received (Enter key selection), call tea.Quit to exit
+    - When SectionCancelMsg is received ('q' key exit), call tea.Quit to exit
+    - Bug #2 (Enter Key Doesn't Select) - FIXED ✅
+      - Users can now press Enter to select a worktree
+      - TUI exits cleanly and outputs selected path
+    - Bug #4 ('q' Key Doesn't Exit) - FIXED ✅
+      - Users can now press 'q' to quit the TUI
+      - TUI exits cleanly without output (expected for cancellation)
+    - All 34 tests pass, code compiles with no errors
+    - Manual testing confirms both fixes work correctly:
+      - Enter selection: outputs path and exits
+      - q key: exits without output
+
+### Summary
+Fixed critical usability bugs in the testls TUI by properly handling section completion and cancellation messages in the wrapper model. The wrapper was delegating to the section but not handling the messages that signal program exit.
+
+**Changes:**
+- Modified cmd/service/worktree_testls.go: testlsWrapperModel.Update()
+- Added message type assertion for tui.SectionCompleteMsg
+- Added message type assertion for tui.SectionCancelMsg
+- Both message types now trigger tea.Quit for clean exit
+
+**Impact:**
+- Users can now interact with the TUI as intended
+- The TUI is no longer "stuck" after pressing Enter or 'q'
+- Both critical blocking issues are resolved
+
+### Testing Verified
+- Manual testing in tmux session (80x24 terminal)
+- Tested Enter key selection: ✅ Exits cleanly with selected path
+- Tested 'q' key exit: ✅ Exits cleanly without output
+- All unit tests pass: ✅ 34 tests
+
+### Next Steps
+1. Fix Bug #3 (Message timeout) - HIGH priority
+2. Fix Bug #1 (Top border missing) - MEDIUM priority
+3. Fix Bug #5 (Table width) - MEDIUM priority
+
+---

@@ -30,6 +30,16 @@ func (m *testlsWrapperModel) Init() tea.Cmd {
 
 // Update delegates to the wrapped section and converts return type.
 func (m *testlsWrapperModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	// Handle section completion (Enter key selection)
+	if _, ok := msg.(tui.SectionCompleteMsg); ok {
+		return m, tea.Quit
+	}
+
+	// Handle section cancellation (q key exit)
+	if _, ok := msg.(tui.SectionCancelMsg); ok {
+		return m, tea.Quit
+	}
+
 	updatedSection, cmd := m.section.Update(msg)
 	m.section = updatedSection
 	return m, cmd
