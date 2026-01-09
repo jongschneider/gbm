@@ -1,9 +1,31 @@
 package tui
 
+// Worktree represents a git worktree for display in the TUI.
+type Worktree struct {
+	Name   string // Worktree name (e.g., "feature-x")
+	Branch string // Branch name (e.g., "feature/ABC-123")
+	Path   string // Absolute path to the worktree
+	IsBare bool   // True if this is the bare repository worktree
+}
+
+// BranchStatus represents the sync status of a branch with its remote.
+type BranchStatus struct {
+	Ahead    int  // Commits ahead of remote
+	Behind   int  // Commits behind remote
+	UpToDate bool // Both Ahead and Behind are 0
+	NoRemote bool // No remote tracking branch configured
+}
+
 // GitService defines the interface for git operations needed by the TUI.
 type GitService interface {
 	BranchExists(branch string) (bool, error)
 	ListBranches() ([]string, error)
+	ListWorktrees() ([]Worktree, error)
+	GetBranchStatus(worktreePath string) (*BranchStatus, error)
+	PullWorktree(worktreePath string) error
+	PushWorktree(worktreePath string) error
+	RemoveWorktree(name string) error
+	GetCurrentWorktree() (*Worktree, error)
 }
 
 // JiraService defines the interface for JIRA operations needed by the TUI.

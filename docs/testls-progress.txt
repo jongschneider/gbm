@@ -28,3 +28,42 @@ The following features can now be implemented:
 3. prompt-component - Confirmation prompt for destructive actions
 4. footer-component - Footer with help text and messages
 
+---
+
+## Session 2: Git Service Extension
+
+### Completed Features
+2. **git-service-extension** - ✅ COMPLETE
+   - Added Worktree struct with Name, Branch, Path, IsBare fields to pkg/tui/context.go
+   - Added BranchStatus struct with Ahead, Behind, UpToDate, NoRemote fields
+   - Extended GitService interface with 6 new methods:
+     - ListWorktrees() ([]Worktree, error)
+     - GetBranchStatus(worktreePath string) (*BranchStatus, error)
+     - PullWorktree(worktreePath string) error
+     - PushWorktree(worktreePath string) error
+     - RemoveWorktree(name string) error
+     - GetCurrentWorktree() (*Worktree, error)
+   - Updated MockGitService with builder methods:
+     - WithWorktrees([]tui.Worktree)
+     - WithBranchStatuses(map[string]*tui.BranchStatus)
+     - WithCurrentWorktree(*tui.Worktree)
+   - Updated ErrorMockGitService to implement all new interface methods
+   - All tests pass, code compiles with no errors
+
+### Summary
+Extended the TUI GitService interface to support worktree list functionality. The new types
+(Worktree, BranchStatus) are defined in the TUI package to keep the interface self-contained
+and avoid coupling to the internal/git package types.
+
+The mock services were updated with builder methods that allow tests to configure:
+- A list of worktrees to return from ListWorktrees()
+- Branch status per worktree path
+- The "current" worktree for GetCurrentWorktree()
+
+### Next Steps
+The following features can now be implemented:
+1. table-component - Reusable table component for displaying data
+2. prompt-component - Confirmation prompt for destructive actions
+3. footer-component - Footer with help text and messages
+4. worktree-row - Data type representing worktree state for display
+

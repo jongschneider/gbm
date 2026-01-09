@@ -28,7 +28,7 @@
       "Define BranchStatus struct with Ahead, Behind, UpToDate, NoRemote fields",
       "Verify: Code compiles with no errors"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "table-component",

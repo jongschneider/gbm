@@ -28,6 +28,11 @@ type MockGitService struct {
 
 	// configurable result for BranchExists (default false)
 	existsFunc func(string) bool
+
+	// Worktree-related fields
+	worktrees       []tui.Worktree
+	branchStatuses  map[string]*tui.BranchStatus
+	currentWorktree *tui.Worktree
 }
 
 // NewMockGitService creates a new MockGitService with default branches.
@@ -46,6 +51,8 @@ func NewMockGitService() *MockGitService {
 		existsFunc: func(string) bool {
 			return false
 		},
+		worktrees:      []tui.Worktree{},
+		branchStatuses: make(map[string]*tui.BranchStatus),
 	}
 }
 
@@ -83,6 +90,92 @@ func (m *MockGitService) BranchExists(name string) (bool, error) {
 		time.Sleep(actualDelay)
 	}
 	return m.existsFunc(name), nil
+}
+
+// WithWorktrees sets the list of worktrees.
+func (m *MockGitService) WithWorktrees(worktrees []tui.Worktree) *MockGitService {
+	m.worktrees = worktrees
+	return m
+}
+
+// WithBranchStatuses sets the branch status map (keyed by worktree path).
+func (m *MockGitService) WithBranchStatuses(statuses map[string]*tui.BranchStatus) *MockGitService {
+	m.branchStatuses = statuses
+	return m
+}
+
+// WithCurrentWorktree sets the current worktree.
+func (m *MockGitService) WithCurrentWorktree(wt *tui.Worktree) *MockGitService {
+	m.currentWorktree = wt
+	return m
+}
+
+// ListWorktrees returns the list of worktrees with optional delay and jitter.
+func (m *MockGitService) ListWorktrees() ([]tui.Worktree, error) {
+	if m.delay > 0 {
+		actualDelay := applyJitter(m.delay)
+		time.Sleep(actualDelay)
+	}
+	return m.worktrees, nil
+}
+
+// GetBranchStatus returns the branch status for a worktree path with optional delay.
+func (m *MockGitService) GetBranchStatus(worktreePath string) (*tui.BranchStatus, error) {
+	if m.delay > 0 {
+		actualDelay := applyJitter(m.delay)
+		time.Sleep(actualDelay)
+	}
+	if status, ok := m.branchStatuses[worktreePath]; ok {
+		return status, nil
+	}
+	// Default: up-to-date with remote
+	return &tui.BranchStatus{UpToDate: true}, nil
+}
+
+// PullWorktree simulates pulling a worktree with optional delay.
+func (m *MockGitService) PullWorktree(worktreePath string) error {
+	if m.delay > 0 {
+		actualDelay := applyJitter(m.delay)
+		time.Sleep(actualDelay)
+	}
+	return nil
+}
+
+// PushWorktree simulates pushing a worktree with optional delay.
+func (m *MockGitService) PushWorktree(worktreePath string) error {
+	if m.delay > 0 {
+		actualDelay := applyJitter(m.delay)
+		time.Sleep(actualDelay)
+	}
+	return nil
+}
+
+// RemoveWorktree simulates removing a worktree by name with optional delay.
+func (m *MockGitService) RemoveWorktree(name string) error {
+	if m.delay > 0 {
+		actualDelay := applyJitter(m.delay)
+		time.Sleep(actualDelay)
+	}
+	// Remove from the worktrees list
+	for i, wt := range m.worktrees {
+		if wt.Name == name {
+			m.worktrees = append(m.worktrees[:i], m.worktrees[i+1:]...)
+			return nil
+		}
+	}
+	return fmt.Errorf("worktree '%s' not found", name)
+}
+
+// GetCurrentWorktree returns the current worktree with optional delay.
+func (m *MockGitService) GetCurrentWorktree() (*tui.Worktree, error) {
+	if m.delay > 0 {
+		actualDelay := applyJitter(m.delay)
+		time.Sleep(actualDelay)
+	}
+	if m.currentWorktree == nil {
+		return nil, fmt.Errorf("not in a worktree")
+	}
+	return m.currentWorktree, nil
 }
 
 // MockJiraService implements tui.JiraService for testing.
@@ -171,6 +264,36 @@ func (m *ErrorMockGitService) ListBranches() ([]string, error) {
 // BranchExists returns an error.
 func (m *ErrorMockGitService) BranchExists(name string) (bool, error) {
 	return false, m.err
+}
+
+// ListWorktrees returns an error.
+func (m *ErrorMockGitService) ListWorktrees() ([]tui.Worktree, error) {
+	return nil, m.err
+}
+
+// GetBranchStatus returns an error.
+func (m *ErrorMockGitService) GetBranchStatus(worktreePath string) (*tui.BranchStatus, error) {
+	return nil, m.err
+}
+
+// PullWorktree returns an error.
+func (m *ErrorMockGitService) PullWorktree(worktreePath string) error {
+	return m.err
+}
+
+// PushWorktree returns an error.
+func (m *ErrorMockGitService) PushWorktree(worktreePath string) error {
+	return m.err
+}
+
+// RemoveWorktree returns an error.
+func (m *ErrorMockGitService) RemoveWorktree(name string) error {
+	return m.err
+}
+
+// GetCurrentWorktree returns an error.
+func (m *ErrorMockGitService) GetCurrentWorktree() (*tui.Worktree, error) {
+	return nil, m.err
 }
 
 // ErrorMockJiraService always returns an error.
