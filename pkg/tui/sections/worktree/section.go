@@ -3,6 +3,7 @@ package worktrees
 
 import (
 	"context"
+	"fmt"
 
 	"gbm/pkg/tui"
 	"gbm/pkg/tui/components/footer"
@@ -12,6 +13,11 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 )
+
+// initFailedMsg signals that initialization failed.
+type initFailedMsg struct {
+	err error
+}
 
 // Model represents the worktree list section with table, prompt, and footer.
 type Model struct {
@@ -111,7 +117,42 @@ func (m *Model) SelectedName() string {
 
 // Init implements the Section interface.
 func (m *Model) Init() tea.Cmd {
-	return nil
+	return func() tea.Msg {
+		// List all worktrees from git service
+		if m.statusLoader == nil || m.statusLoader.git == nil {
+			return initFailedMsg{err: fmt.Errorf("git service not configured")}
+		}
+
+		worktreeList, err := m.statusLoader.git.ListWorktrees()
+		if err != nil {
+			return initFailedMsg{err: fmt.Errorf("listing worktrees: %w", err)}
+		}
+
+		// Get current worktree for marking
+		currentWT, _ := m.statusLoader.git.GetCurrentWorktree()
+		var currentPath string
+		if currentWT != nil {
+			currentPath = currentWT.Path
+		}
+
+		// Convert Worktree list to WorktreeRow list
+		rows := make([]WorktreeRow, len(worktreeList))
+		for i, wt := range worktreeList {
+			isCurrent := (currentPath != "" && wt.Path == currentPath)
+			rows[i] = *NewWorktreeRow(wt, isCurrent)
+		}
+
+		// Store and update table
+		m.worktrees = rows
+		tableRows := make([]table.Row, len(rows))
+		for i, wr := range rows {
+			tableRows[i] = wr.ToTableRow()
+		}
+		m.table.SetRows(tableRows)
+
+		// Start async status loading for all worktrees
+		return m.statusLoader.LoadAll(worktreeList)
+	}
 }
 
 // Update implements the Section interface.
@@ -123,6 +164,26 @@ func (m *Model) Update(msg tea.Msg) (tui.Section, tea.Cmd) {
 		m.table.SetWidth(m.width)
 		m.table.SetHeight(m.height - 2) // Reserve space for footer
 		m.footer.SetWidth(m.width)
+
+	case StatusLoadedMsg:
+		// Find matching WorktreeRow by name and update its status
+		for i := range m.worktrees {
+			if m.worktrees[i].Name == msg.Name {
+				m.worktrees[i].Status = msg.Status
+				m.worktrees[i].Error = msg.Error
+				m.worktrees[i].Loading = false
+				// Regenerate and update the table row
+				tableRows := make([]table.Row, len(m.worktrees))
+				for j, wr := range m.worktrees {
+					tableRows[j] = wr.ToTableRow()
+				}
+				m.table.SetRows(tableRows)
+				break
+			}
+		}
+
+	case initFailedMsg:
+		m.footer.SetMessage(msg.err.Error(), footer.MessageError)
 	}
 
 	return m, nil

@@ -147,18 +147,45 @@ func TestWithHeight(t *testing.T) {
 
 func TestInit(t *testing.T) {
 	ctx := context.Background()
+	mockGit := testingmocks.NewMockGitService().
+		WithWorktrees([]tui.Worktree{
+			{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false},
+			{Name: "wt2", Branch: "feature", Path: "/path/to/wt2", IsBare: false},
+		}).
+		WithCurrentWorktree(&tui.Worktree{Name: "wt1", Branch: "main", Path: "/path/to/wt1", IsBare: false})
+
 	tctx := &tui.Context{
 		Width:      100,
 		Height:     30,
 		Theme:      tui.DefaultTheme(),
-		GitService: testingmocks.NewMockGitService(),
+		GitService: mockGit,
 	}
 
 	m := New(ctx, tctx)
 
 	cmd := m.Init()
 
-	assert.Nil(t, cmd)
+	// Init should return a Cmd, not nil
+	assert.NotNil(t, cmd)
+
+	// Execute the command to get the initial message
+	msg := cmd()
+
+	// Should receive LoadAll message (or similar async message), not an error
+	// The message will trigger status loading
+	assert.NotNil(t, msg)
+
+	// Verify worktrees were loaded
+	assert.Len(t, m.worktrees, 2)
+	assert.Equal(t, "wt1", m.worktrees[0].Name)
+	assert.Equal(t, "wt2", m.worktrees[1].Name)
+
+	// Verify current worktree is marked
+	assert.True(t, m.worktrees[0].IsCurrent)
+	assert.False(t, m.worktrees[1].IsCurrent)
+
+	// Verify table has rows
+	assert.Equal(t, 2, m.table.RowCount())
 }
 
 func TestUpdate_WindowSizeMsg(t *testing.T) {

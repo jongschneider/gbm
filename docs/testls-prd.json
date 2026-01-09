@@ -131,9 +131,9 @@
       "Implement ToTableRow() method returning table.Row",
       "Mark current worktree with '* ' prefix in Name cell",
       "Implement formatStatus() helper for status symbols",
-      "Show '⋯' for loading, '✗' for error, '—' for N/A",
-      "Show '✓' for up-to-date, '?' for no remote",
-      "Show '↑ N' for ahead, '↓ N' for behind, '↕ N↑M↓' for diverged",
+      "Show '\u22ef' for loading, '\u2717' for error, '\u2014' for N/A",
+      "Show '\u2713' for up-to-date, '?' for no remote",
+      "Show '\u2191 N' for ahead, '\u2193 N' for behind, '\u2195 N\u2191M\u2193' for diverged",
       "Verify: WorktreeRow converts to displayable table row correctly"
     ],
     "passes": true
@@ -181,7 +181,7 @@
       "Handle errors from ListWorktrees gracefully",
       "Verify: On init, table populates with worktrees and status starts loading"
     ],
-    "passes": false
+    "passes": true
   },
   {
     "category": "worktree-section-navigation",
@@ -304,7 +304,7 @@
     "description": "As a TUI developer, I want mock GitService operations so that I can test actions",
     "steps": [
       "Implement ListWorktrees() returning mock worktrees with delay",
-      "Implement GetBranchStatus(path) looking up status by path→branch",
+      "Implement GetBranchStatus(path) looking up status by path\u2192branch",
       "Implement PullWorktree(path) simulating pull with delay",
       "Implement PushWorktree(path) simulating push with delay",
       "Implement RemoveWorktree(name) removing from mock list",
@@ -442,12 +442,12 @@
     "description": "As a user, I want to see status symbols so that I know sync state",
     "steps": [
       "Launch testls, see status column",
-      "Up-to-date worktree shows '✓'",
-      "Ahead worktree shows '↑ N'",
-      "Behind worktree shows '↓ N'",
-      "Diverged worktree shows '↕ N↑M↓'",
+      "Up-to-date worktree shows '\u2713'",
+      "Ahead worktree shows '\u2191 N'",
+      "Behind worktree shows '\u2193 N'",
+      "Diverged worktree shows '\u2195 N\u2191M\u2193'",
       "No remote worktree shows '?'",
-      "During load, shows '⋯'",
+      "During load, shows '\u22ef'",
       "Verify: All status symbols display correctly"
     ],
     "passes": false

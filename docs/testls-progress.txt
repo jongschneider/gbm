@@ -472,3 +472,60 @@ These features build upon the model to add the interactive behavior and state ma
 for the full worktree list experience.
 
 ---
+
+## Session 10: WorktreeSection Init
+
+### Completed Features
+10. **worktree-section-init** - ✅ COMPLETE
+    - Implemented Init() method that loads worktrees on startup
+    - Calls GitService.ListWorktrees() to fetch all worktrees
+    - Calls GitService.GetCurrentWorktree() to identify current worktree
+    - Converts Worktree list to WorktreeRow list with proper isCurrent marking
+    - Updates table with converted rows
+    - Triggers async status loading for all worktrees via statusLoader.LoadAll()
+    - Defined initFailedMsg for error handling during initialization
+    - Updated Update() method to handle StatusLoadedMsg:
+      - Finds matching WorktreeRow by name
+      - Updates Status, Error, and Loading fields
+      - Regenerates table rows with updated status
+    - Updated Update() to handle initFailedMsg with error display in footer
+    - Updated TestInit to verify Init() behavior:
+      - Verifies Cmd is returned (not nil)
+      - Executes command and verifies worktrees loaded
+      - Verifies current worktree marking
+      - Verifies table populated with rows
+    - All 34 tests pass, code compiles with no errors
+
+### Summary
+Implemented the critical Init() functionality that makes the worktree list come alive on startup.
+The feature properly orchestrates:
+
+**Initialization Flow:**
+1. Init() returns a Cmd that executes the loading logic
+2. ListWorktrees() fetches all worktrees from git
+3. GetCurrentWorktree() identifies which is current (for visual marking)
+4. Each Worktree converted to WorktreeRow with correct isCurrent flag
+5. Table rows generated and displayed immediately
+6. StatusLoader.LoadAll() queues async status fetches for all worktrees
+
+**Status Updates:**
+- StatusLoadedMsg handling finds the matching WorktreeRow by name
+- Updates Status, Error, Loading fields with result
+- Regenerates all table rows to reflect latest state
+- This ensures UI updates as status becomes available
+
+**Error Handling:**
+- initFailedMsg carries error details
+- Errors displayed in footer with error styling
+- Graceful degradation if git service not configured
+
+### Next Steps
+The following features can now be implemented:
+1. **worktree-section-navigation** - Handle keyboard input for table navigation and selection
+2. **worktree-section-pull** - Pull action with 'l' key
+3. **worktree-section-push** - Push action with 'p' key
+4. **worktree-section-delete** - Delete action with 'd' key
+5. **worktree-section-resize** - Handle terminal resize
+6. **worktree-section-view** - View rendering (already partially done)
+
+---
