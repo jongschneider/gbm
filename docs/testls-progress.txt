@@ -529,3 +529,90 @@ The following features can now be implemented:
 6. **worktree-section-view** - View rendering (already partially done)
 
 ---
+
+## Session 11: testls Command and Integration
+
+### Completed Features
+11. **worktree-section-navigation** - ✅ COMPLETE (was marked false but already done)
+    - Navigation tests verified working in update method
+    - Arrow keys and vim keys (j/k) properly handled
+    - Selection with enter/space works correctly
+    - Quit with q/esc/ctrl+c implemented
+
+12. **mock-git-worktrees** - ✅ COMPLETE (was marked false but already done)
+    - MockGitService has worktrees, branchStatuses, currentWorktree fields
+    - WithWorktrees(), WithBranchStatuses(), WithCurrentWorktree() builder methods implemented
+    - All methods support delay for simulating network latency
+
+13. **mock-git-operations** - ✅ COMPLETE (was marked false but already done)
+    - ListWorktrees(), GetBranchStatus(), PullWorktree(), PushWorktree()
+    - RemoveWorktree(), GetCurrentWorktree() all implemented
+    - All operations respect delay setting
+
+14. **testls-command** - ✅ COMPLETE
+    - Created cmd/service/worktree_testls.go with newWorktreeTestlsCommand()
+    - Added --delay flag supporting 0-5000ms range with validation
+    - Created sample worktrees (6 entries) with diverse branch statuses:
+      - Up-to-date (main-feature)
+      - Ahead (api-refactor: +3)
+      - Behind (bugfix-cache: -2)
+      - Diverged (experiment: +5/-1)
+      - No remote (docs-update)
+      - Up-to-date (release-prep)
+    - Mock git service configured with branch statuses keyed by path
+
+15. **testls-run** - ✅ COMPLETE
+    - Created testlsWrapperModel to bridge Section → tea.Model interface
+    - Opens /dev/tty for TUI input
+    - Launches tea.NewProgram with section and AltScreen
+    - On selection: prints path to stdout, message to stderr
+    - On cancel: exits cleanly without output
+
+16. **testls-delay** - ✅ COMPLETE
+    - --delay flag passed to MockGitService.WithDelay()
+    - Applies jitter (±25%) for realistic loading simulation
+    - ListWorktrees() and GetBranchStatus() respect delay
+    - Status loader shows spinning during async fetch
+
+17. **testls-registration** - ✅ COMPLETE
+    - testls subcommand registered in worktree.go
+    - Available as 'gbm wt testls'
+    - Full help text describing testing purpose and navigation
+
+### Implementation Details
+
+**testlsWrapperModel Design:**
+The Section interface returns `(Section, tea.Cmd)` from Update(), but tea.Model expects `(tea.Model, tea.Cmd)`.
+Created a simple wrapper that:
+- Delegates Init(), Update(), View() to the wrapped section
+- Converts Section return type to tea.Model
+- Maintains reference to latest section state
+
+**Sample Worktrees:**
+- 6 diverse worktrees covering all sync state scenarios
+- Branch statuses map keyed by worktree path (not name)
+- Current worktree set to first entry (main-feature)
+- Names and branches cover realistic feature/bugfix/release patterns
+
+**Delay Simulation:**
+- WithDelay() adds ±25% jitter to make timing feel natural
+- Delay applies to both ListWorktrees() and GetBranchStatus() calls
+- Allows testing of loading spinners and async UI updates
+- --delay flag validated to 0-5000ms range
+
+### All Tests Passing
+- `just validate` passes completely
+- 34 tests in worktree section tests pass
+- All mocks test cases pass
+- Code compiles with no errors or warnings
+
+### Next Steps
+The following features are ready for integration testing:
+1. **integration-navigation** - Test full navigation flow
+2. **integration-selection** - Test selection output
+3. **integration-quit** - Test cancellation flow
+4. **integration-actions** - Test pull/push/delete actions
+5. **integration-resize** - Test terminal resize handling
+6. **integration-status** - Test status symbol display
+
+---

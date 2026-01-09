@@ -196,7 +196,8 @@
       "Delegate unhandled keys to table component",
       "Verify: Navigate with arrows/vim keys, select with enter, quit with q/esc"
     ],
-    "passes": true
+    "passes": true,
+    "completed_in_session": 11
   },
   {
     "category": "worktree-section-pull",
@@ -297,7 +298,8 @@
       "Implement WithCurrentWorktree(name) builder method",
       "Verify: Mock can be configured with worktree test data"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 11
   },
   {
     "category": "mock-git-operations",
@@ -312,7 +314,8 @@
       "Implement IsTrackedBranch(branch) checking trackedBranches map",
       "Verify: All mock operations work with configured data"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 11
   },
   {
     "category": "testls-command",
@@ -328,7 +331,8 @@
       "Set current worktree to one of the samples",
       "Verify: Command parses flags and creates configured mock"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 11
   },
   {
     "category": "testls-run",
@@ -344,7 +348,8 @@
       "If cancelled, exit cleanly",
       "Verify: Run 'gbm wt testls', TUI appears with mock worktrees"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 11
   },
   {
     "category": "testls-delay",
@@ -355,7 +360,8 @@
       "Status shows loading spinner during delay",
       "Verify: Run 'gbm wt testls --delay 500', see spinners during load"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 11
   },
   {
     "category": "testls-registration",
@@ -366,7 +372,8 @@
       "Help text describes testing purpose",
       "Verify: 'gbm wt testls --help' shows usage"
     ],
-    "passes": false
+    "passes": true,
+    "completed_in_session": 11
   },
   {
     "category": "integration-navigation",
