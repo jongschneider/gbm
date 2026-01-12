@@ -42,6 +42,24 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-15: Update help text to show contextual options
+- What was implemented:
+  - View() dynamically builds help text based on current selection
+  - Checks if selected worktree is on a tracked branch
+  - Hides 'p: push' option when on tracked branch
+  - Hides 'd: delete' option when on tracked branch
+  - Shows 'Delete <name>? (y/n)' prompt when confirmingDelete is true
+  - Shows standard help when not in modal state
+  - Help updates automatically as cursor moves (recalculated each View() call)
+- Files changed:
+  - (no new changes, already implemented in previous stories)
+- **Learnings for future iterations:**
+  - View() is called frequently enough that help text updates in real-time as cursor moves
+  - showPush and showDelete flags determine what options appear
+  - Modal state takes precedence over help text (shows confirmation message instead)
+
+---
+
 ## 2026-01-11 - US-14: Support concurrent operations on multiple rows
 - What was implemented:
   - asyncOperations map allows different row indices to have operations simultaneously

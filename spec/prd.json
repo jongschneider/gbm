@@ -252,7 +252,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Help text reflects current context: tracked branch restrictions, modal state",
-    "passes": false
+    "passes": true
   },
   {
     "category": "testing",
