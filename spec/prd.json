@@ -30,7 +30,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Constructor initializes all async maps and modal fields",
-    "passes": false
+    "passes": true
   },
   {
     "category": "infrastructure",

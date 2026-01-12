@@ -20,3 +20,19 @@
   - The codebase already has an `async` package in `pkg/tui/async/` with Cell and Eval types
   - deleteTarget must be reset to -1 after delete completes or is cancelled
 ---
+
+## 2026-01-11 - US-2: Initialize async maps in model constructor
+- What was implemented:
+  - Updated newWorktreeTable function to initialize all async infrastructure fields
+  - asyncStatuses: make(map[int]*async.Cell[string])
+  - asyncOperations: make(map[int]*async.Cell[string])
+  - operationStates: make(map[int]operationState)
+  - confirmingDelete: false
+  - deleteTarget: -1
+- Files changed:
+  - cmd/service/worktree_table.go
+- **Learnings for future iterations:**
+  - The constructor is named `newWorktreeTable` (not `newWorktreeTableModel` as mentioned in PRD)
+  - operationState type is in the same package (service), defined in worktree_testls.go, so it's accessible
+  - Both files must remain in sync - the type must exist for the maps to compile
+---
