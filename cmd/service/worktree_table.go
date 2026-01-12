@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"gbm/internal/git"
+	"gbm/pkg/tui/async"
 
 	"github.com/charmbracelet/bubbles/table"
 	tea "github.com/charmbracelet/bubbletea"
@@ -26,10 +27,15 @@ type worktreeTableModel struct {
 	svc              *Service
 	currentWorktree  *git.Worktree // Track current worktree for state updates
 	confirmingDelete bool
-	deleteTarget     string
+	deleteTarget     int
 	message          string
 	switchOutput     string // Worktree path to output after TUI exit
 	branchStatuses   map[string]*git.BranchStatus
+
+	// Async infrastructure fields
+	asyncStatuses   map[int]*async.Cell[string] //nolint:unused // Used in future stories for branch status loading
+	asyncOperations map[int]*async.Cell[string] //nolint:unused // Used in future stories for pull/push/delete operations
+	operationStates map[int]operationState      //nolint:unused // Used in future stories for operation results with auto-clear timing
 }
 
 func newWorktreeTable(worktrees []git.Worktree, trackedBranches map[string]bool, currentWorktree *git.Worktree, svc *Service) worktreeTableModel {
@@ -239,26 +245,36 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.confirmingDelete {
 			switch msg.String() {
 			case "y", "Y":
+				// Get the worktree to delete by index
+				if m.deleteTarget < 0 || m.deleteTarget >= len(m.worktrees) {
+					m.message = "Error: invalid delete target"
+					m.confirmingDelete = false
+					return m, nil
+				}
+				targetWorktree := m.worktrees[m.deleteTarget]
+
 				// Delete the worktree
-				_, err := m.svc.Git.RemoveWorktree(m.deleteTarget, false, false)
+				_, err := m.svc.Git.RemoveWorktree(targetWorktree.Name, false, false)
 				if err != nil {
 					m.message = fmt.Sprintf("Error: %v", err)
 					m.confirmingDelete = false
 					return m, nil
 				}
 
-				// Save the deleted target before rebuilding
-				deletedTarget := m.deleteTarget
+				// Save the deleted target name before rebuilding
+				deletedTargetName := targetWorktree.Name
 
 				// Refresh the table with updated data
 				m = m.refreshTable()
-				m.message = fmt.Sprintf("Deleted worktree '%s'", deletedTarget)
+				m.message = fmt.Sprintf("Deleted worktree '%s'", deletedTargetName)
 				m.confirmingDelete = false
+				m.deleteTarget = -1
 				return m, nil
 
 			case "n", "N", "esc":
 				// Cancel deletion
 				m.confirmingDelete = false
+				m.deleteTarget = -1
 				m.message = ""
 				return m, nil
 			}
@@ -273,7 +289,7 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			// Get selected worktree
 			cursor := m.table.Cursor()
 			if cursor >= 0 && cursor < len(m.worktrees) {
-				m.deleteTarget = m.worktrees[cursor].Name
+				m.deleteTarget = cursor
 				m.confirmingDelete = true
 			}
 			return m, nil
@@ -346,13 +362,14 @@ func (m worktreeTableModel) View() string {
 	output = baseStyle.Render(m.table.View())
 
 	// Show confirmation prompt if in delete mode
-	if m.confirmingDelete {
+	if m.confirmingDelete && m.deleteTarget >= 0 && m.deleteTarget < len(m.worktrees) {
 		confirmStyle := lipgloss.NewStyle().
 			Foreground(lipgloss.Color("208")).
 			Bold(true)
-		confirmMsg := fmt.Sprintf("\n\nDelete worktree '%s'? (y/n): ", m.deleteTarget)
+		targetName := m.worktrees[m.deleteTarget].Name
+		confirmMsg := fmt.Sprintf("\n\nDelete worktree '%s'? (y/n): ", targetName)
 		output += confirmStyle.Render(confirmMsg)
-	} else {
+	} else if !m.confirmingDelete {
 		// Show help text (conditionally show push option)
 		helpStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("241"))
 
