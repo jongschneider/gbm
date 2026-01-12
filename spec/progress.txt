@@ -2,8 +2,28 @@
 - The `operationState` type is already defined in `worktree_testls.go` with fields: `operation string`, `result string`, `clearAt time.Time`
 - Use `//nolint:unused` comments for struct fields that will be used in future stories to suppress linter warnings
 - The worktreeTableModel uses index-based references (int) for deleteTarget instead of name-based references for consistency with row operations
-
 - The `tickMsg` type is already defined in `worktree_testls.go` - don't redefine it, reuse from the same package
+- Async cells use closures to capture loop variables (worktreeIndex, worktreePath, worktreeName) to avoid closure capture bugs
+- The fetch function for async.Cell[string] must return a formatted string (e.g., "✓", "↑ 3", "↓ 2", etc) - this is what gets stored
+
+---
+
+## 2026-01-11 - US-4: Create async.Cell for each worktree status on Init
+- What was implemented:
+  - Updated Init() method to create async.Cell[string] for each non-bare worktree
+  - Each cell's fetch function: runs `git fetch origin`, then calls GetBranchStatus()
+  - Formats status string: "✓" for up-to-date, "↑ N" for ahead, "↓ N" for behind, "↕ N↑M↓" for both, "?" for no remote
+  - Stores cells in asyncStatuses map indexed by worktree index
+  - Calls StartLoading() to initiate async fetch
+  - Returns m.tickCmd() to keep the main tick loop running
+- Files changed:
+  - cmd/service/worktree_table.go (Init() method rewritten)
+- **Learnings for future iterations:**
+  - Use closures to capture loop variables to avoid capture bugs - each iteration needs its own copy of worktreeIndex, worktreePath, worktreeName
+  - The fetch function is called asynchronously by async.Eval, so it can block without freezing the UI
+  - The cell's View() method will show the spinner while loading, and the formatted string once loaded
+  - StartLoading() starts the async fetch but doesn't block - it returns immediately
+  - The CellLoadedMsg will be sent when the fetch completes (handle in Update() for next story)
 
 ---
 

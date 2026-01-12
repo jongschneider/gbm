@@ -61,7 +61,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Each worktree row has an async.Cell created and loading initiated",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
