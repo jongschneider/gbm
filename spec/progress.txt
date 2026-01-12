@@ -42,6 +42,25 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-14: Support concurrent operations on multiple rows
+- What was implemented:
+  - asyncOperations map allows different row indices to have operations simultaneously
+  - Each StartLoading() call returns an independent command that executes in background
+  - CellLoadedMsg handler processes ONE loaded cell per invocation
+  - Spinner updates on tickMsg refresh both active and completed operations
+  - Results cleared independently per row based on their own timestamps
+  - Navigation works while operations run (all key handlers independent of async state)
+  - Multiple operations can proceed in parallel without blocking each other
+- Files changed:
+  - (no changes needed, architecture already supports concurrency)
+- **Learnings for future iterations:**
+  - The map-based approach naturally supports concurrent operations
+  - Each row's operation is independent with its own cell and state
+  - Async cells don't block the main update loop
+  - Results auto-clear on their own schedules per row
+
+---
+
 ## 2026-01-11 - US-13: Add tracked branch protection for delete
 - What was implemented:
   - Already implemented in US-10: d key handler checks trackedBranches

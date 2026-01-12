@@ -237,7 +237,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Multiple rows can have active operations simultaneously without blocking",
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
