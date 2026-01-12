@@ -154,6 +154,8 @@ func newWorktreeTable(worktrees []git.Worktree, trackedBranches map[string]bool,
 }
 
 func (m worktreeTableModel) Init() tea.Cmd {
+	cmds := []tea.Cmd{m.tickCmd()}
+
 	// Create async cells for each worktree status and start loading
 	for i, wt := range m.worktrees {
 		if wt.IsBare {
@@ -203,11 +205,13 @@ func (m worktreeTableModel) Init() tea.Cmd {
 		// Store the cell
 		m.asyncStatuses[worktreeIndex] = cell
 
-		// Start loading (we'll collect commands to return)
-		_ = cell.StartLoading() // Starts the async fetch
+		// Start loading and collect the command
+		if loadCmd := cell.StartLoading(); loadCmd != nil {
+			cmds = append(cmds, loadCmd)
+		}
 	}
 
-	return m.tickCmd()
+	return tea.Batch(cmds...)
 }
 
 // tickCmd returns a command that sends tick messages for spinner animation.
@@ -255,6 +259,43 @@ func (m worktreeTableModel) refreshTable() worktreeTableModel {
 
 	// Rebuild the table with updated worktrees (will fetch branch statuses again)
 	return newWorktreeTable(sortedWorktrees, m.trackedBranches, m.currentWorktree, m.svc)
+}
+
+// updateTableFromAsyncCells refreshes all table rows with current async cell values
+// This reads from asyncStatuses cells to show spinners or loaded status values
+func (m *worktreeTableModel) updateTableFromAsyncCells() {
+	rows := []table.Row{}
+	for i, wt := range m.worktrees {
+		kind := "ad hoc"
+		if m.trackedBranches[wt.Branch] {
+			kind = "tracked"
+		}
+
+		// Add * indicator if this is the current worktree
+		name := wt.Name
+		if m.currentWorktree != nil && wt.Name == m.currentWorktree.Name {
+			name = "* " + name
+		}
+
+		// Get git status: spinner or loaded value
+		gitStatus := "—"
+		if asyncCell, ok := m.asyncStatuses[i]; ok {
+			gitStatus = asyncCell.View()
+		}
+
+		// Append operation result if present
+		if opState, ok := m.operationStates[i]; ok && opState.result != "" {
+			gitStatus = gitStatus + " [" + opState.result + "]"
+		}
+
+		rows = append(rows, table.Row{
+			name,
+			wt.Branch,
+			kind,
+			gitStatus,
+		})
+	}
+	m.table.SetRows(rows)
 }
 
 // refreshWorktreeStatus updates the git status for a specific worktree (by index)
@@ -306,6 +347,11 @@ func (m worktreeTableModel) refreshWorktreeStatus(index int) worktreeTableModel 
 func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
+	case async.CellLoadedMsg:
+		// A status cell finished loading - update the table display
+		m.updateTableFromAsyncCells()
+		return m, nil
+
 	case tickMsg:
 		// Tick all async cells to advance spinner animation
 		for _, cell := range m.asyncStatuses {

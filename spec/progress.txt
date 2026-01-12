@@ -42,6 +42,24 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-5: Handle async.CellLoadedMsg for status updates
+- What was implemented:
+  - Added `async.CellLoadedMsg` case handler in Update() method
+  - Created `updateTableFromAsyncCells()` method to refresh table rows with current async cell values
+  - This method calls `cell.View()` on each async cell to display spinner during load or the loaded value when complete
+  - Updated Init() to batch all async loading commands together and return with tea.Batch()
+  - Cells now properly initialize and trigger loading on startup
+- Files changed:
+  - cmd/service/worktree_table.go (Init(), Update(), new updateTableFromAsyncCells method)
+- **Learnings for future iterations:**
+  - CellLoadedMsg doesn't include which cell loaded - you need to loop through all cells and check IsLoaded() to find the one that just completed
+  - The updateTableFromAsyncCells() pattern reads directly from cell.View() which automatically returns spinner during load or the value when done
+  - StartLoading() returns a tea.Cmd that must be batched with other commands in Init() using tea.Batch()
+  - The async cell handles its own View() rendering, so the table update is simple - just rebuild rows from cell.View() values
+  - operationStates are for storing operation results with auto-clear timing (separate from status cells)
+
+---
+
 ## 2026-01-11 - US-1: Add async infrastructure fields to worktreeTableModel struct
 - What was implemented:
   - Added import for `gbm/pkg/tui/async` package

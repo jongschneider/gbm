@@ -75,7 +75,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "CellLoadedMsg updates the correct row with status value, spinner disappears",
-    "passes": false
+    "passes": true
   },
   {
     "category": "ui",
