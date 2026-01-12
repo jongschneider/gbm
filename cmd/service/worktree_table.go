@@ -154,6 +154,59 @@ func newWorktreeTable(worktrees []git.Worktree, trackedBranches map[string]bool,
 }
 
 func (m worktreeTableModel) Init() tea.Cmd {
+	// Create async cells for each worktree status and start loading
+	for i, wt := range m.worktrees {
+		if wt.IsBare {
+			continue
+		}
+
+		// Create a fetch function for this worktree
+		worktreeIndex := i
+		worktreePath := wt.Path
+		worktreeName := wt.Name
+
+		fetchFn := func() (string, error) {
+			// Run git fetch for this worktree
+			cmd := exec.Command("git", "-C", worktreePath, "fetch", "origin", "--quiet")
+			_ = cmd.Run() // Ignore fetch errors, continue with stale info if needed
+
+			// Get branch status
+			status, err := m.svc.Git.GetBranchStatus(worktreePath)
+			if err != nil {
+				return "", fmt.Errorf("failed to get branch status for %s: %w", worktreeName, err)
+			}
+
+			// Format status string
+			if status == nil {
+				return "?", nil
+			}
+
+			if status.NoRemote {
+				return "?", nil
+			} else if status.UpToDate {
+				return "✓", nil
+			} else if status.Ahead > 0 && status.Behind > 0 {
+				return fmt.Sprintf("↕ %d↑%d↓", status.Ahead, status.Behind), nil
+			} else if status.Ahead > 0 {
+				return fmt.Sprintf("↑ %d", status.Ahead), nil
+			} else if status.Behind > 0 {
+				return fmt.Sprintf("↓ %d", status.Behind), nil
+			}
+
+			return "—", nil
+		}
+
+		// Create Eval and Cell
+		eval := async.New(fetchFn)
+		cell := async.NewCell(eval)
+
+		// Store the cell
+		m.asyncStatuses[worktreeIndex] = cell
+
+		// Start loading (we'll collect commands to return)
+		_ = cell.StartLoading() // Starts the async fetch
+	}
+
 	return m.tickCmd()
 }
 
