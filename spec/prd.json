@@ -222,7 +222,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "d key blocked on tracked branches, hidden in help text, works on ad-hoc",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",

@@ -42,6 +42,21 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-13: Add tracked branch protection for delete
+- What was implemented:
+  - Already implemented in US-10: d key handler checks trackedBranches
+  - d key ignored on tracked branches (early return)
+  - Help text conditionally hides 'd' option when on tracked branch
+  - Both 'p' (push) and 'd' (delete) hidden together on tracked branches
+- Files changed:
+  - (no new changes, already done in US-10)
+- **Learnings for future iterations:**
+  - Delete protection was implemented alongside push protection
+  - The pattern is consistent: check trackedBranches[branch], return early if true
+  - Help text must reflect available operations based on branch type
+
+---
+
 ## 2026-01-11 - US-12: Implement row reindexing after delete completes
 - What was implemented:
   - Enhanced CellLoadedMsg handler to detect and handle delete operations
