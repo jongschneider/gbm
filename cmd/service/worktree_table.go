@@ -437,9 +437,16 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		case "q", "ctrl+c", "esc":
 			return m, tea.Quit
 		case "d":
-			// Get selected worktree
+			// Delete is blocked on tracked branches
 			cursor := m.table.Cursor()
 			if cursor >= 0 && cursor < len(m.worktrees) {
+				targetWorktree := m.worktrees[cursor]
+				// Check if this is a tracked branch (blocked)
+				if m.trackedBranches[targetWorktree.Branch] {
+					// Delete blocked on tracked branches
+					return m, nil
+				}
+				// Enter delete confirmation modal
 				m.deleteTarget = cursor
 				m.confirmingDelete = true
 			}
@@ -537,16 +544,18 @@ func (m worktreeTableModel) View() string {
 		confirmMsg := fmt.Sprintf("\n\nDelete worktree '%s'? (y/n): ", targetName)
 		output += confirmStyle.Render(confirmMsg)
 	} else if !m.confirmingDelete {
-		// Show help text (conditionally show push option)
+		// Show help text (conditionally show push and delete options)
 		helpStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("241"))
 
 		// Check if currently selected worktree is tracked
 		cursor := m.table.Cursor()
 		showPush := true
+		showDelete := true
 		if cursor >= 0 && cursor < len(m.worktrees) {
 			selectedWorktree := m.worktrees[cursor]
 			if m.trackedBranches[selectedWorktree.Branch] {
 				showPush = false
+				showDelete = false
 			}
 		}
 
@@ -554,7 +563,10 @@ func (m worktreeTableModel) View() string {
 		if showPush {
 			help += " • p: push"
 		}
-		help += " • d: delete • q/esc: quit\n"
+		if showDelete {
+			help += " • d: delete"
+		}
+		help += " • q/esc: quit\n"
 
 		// Show message if any
 		if m.message != "" {

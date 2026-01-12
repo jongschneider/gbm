@@ -157,7 +157,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "d key sets modal state, shows confirmation prompt, blocks other operations",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",

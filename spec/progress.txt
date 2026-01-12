@@ -42,6 +42,25 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-10: Implement delete confirmation modal state (d key)
+- What was implemented:
+  - Added tracked branch protection to d key handler
+  - d key now checks if current branch is tracked and ignores if so
+  - Modal state set by: confirmingDelete = true, deleteTarget = cursor
+  - View() updated to show confirmation message: "Delete <name>? (y/n)"
+  - Help text now hides 'd' option when on tracked branches (consistent with push)
+  - Modal state blocks normal navigation (only y, n, esc processed in modal)
+  - Existing code already handles y/n/esc in modal (from previous work)
+- Files changed:
+  - cmd/service/worktree_table.go (d key handler and View() updated)
+- **Learnings for future iterations:**
+  - Both 'p' (push) and 'd' (delete) are blocked on tracked branches
+  - Help text must conditionally show options based on tracked branch status
+  - The modal confirmation prompt is already rendered in View() when confirmingDelete is true
+  - Modal state prevents normal key handling but allows y/n/esc (handled in confirmation switch)
+
+---
+
 ## 2026-01-11 - US-9: Refactor push operation (p key) to use async.Cell
 - What was implemented:
   - Refactored push operation to use async.Cell-based approach (similar to pull)
