@@ -89,15 +89,30 @@ A frontend story is NOT complete until browser verification passes.
 
 ## TUI Testing (Required for TUI Stories)
 
-For any story that changes TUI, you MUST verify it works in the a real tty:
+For any story that changes TUI, you MUST verify it works in a real tty:
 
-1. use `just build` to build the binary.
-2. use the skill validate-tmux-session and pass the directory ~/code/scratch/test/worktrees/TEST as an argument
-3. cp the built binary into the tmux session as the binary named testgbm and give it permissions to run in the directory
-4. This directory is a repo with worktrees specifically for testing this CLI. it is safe to perform any operation in there.
-5. run all commands using the testgbm binary - example `testgbm wt ls`
+1. Run `just build` to build the binary
+2. Use the skill `validate-tmux-session` with the test directory:
+   ```bash
+   skill validate-tmux-session ~/code/scratch/test/worktrees/TEST
+   ```
+3. Once the session starts, set up the PATH to use the built binary:
+   ```bash
+   export PATH="$(pwd)/../wt-list/bin:$PATH"
+   ```
+   (Where `wt-list` is the current project directory with the built binary)
+   
+4. Verify the binary is accessible:
+   ```bash
+   which gbm  # Should show your built binary, not the global one
+   ```
+5. Run commands in the test directory:
+   ```bash
+   gbm wt ls
+   gbm wt add
+   ```
 6. Verify the TUI changes work as expected
-7. Use VHS to capture gifs of workflows or screenshots if helpful
+7. Use VHS to capture gifs if helpful
 
 A TUI story is NOT complete until TUI verification passes.
 
