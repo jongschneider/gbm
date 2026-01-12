@@ -42,6 +42,25 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-7: Refactor pull operation (l key) to use async.Cell
+- What was implemented:
+  - Replaced synchronous pull operation with async.Cell-based approach
+  - Pull operation now creates async.Cell[string] for the operation
+  - Fetch function executes git pull and returns result string ("✓ pulled" or "✗ error")
+  - Cell stored in asyncOperations[cursor] for that row
+  - StartLoading() returns a command that is directly returned to Bubble Tea
+  - Pull now executes asynchronously without blocking UI
+  - Spinner shows in the status column while pull runs
+- Files changed:
+  - cmd/service/worktree_table.go (l key handler refactored)
+- **Learnings for future iterations:**
+  - Pull operation now uses asyncOperations map instead of synchronous service call
+  - The fetch function must capture the targetPath in a closure to avoid capture bugs
+  - Return the StartLoading() command directly to let Bubble Tea execute it asynchronously
+  - Results will be handled in next story (US-8) with auto-clear timing
+
+---
+
 ## 2026-01-11 - US-6: Refactor updateTableRows to read from async cells
 - What was implemented:
   - Created updateTableFromAsyncCells() method that displays spinners or loaded values

@@ -419,21 +419,29 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 			return m, nil
 		case "l":
-			// Pull selected worktree
+			// Pull selected worktree using async operation
 			cursor := m.table.Cursor()
 			if cursor >= 0 && cursor < len(m.worktrees) {
 				targetWorktree := m.worktrees[cursor]
-				targetName := targetWorktree.Name
-				m.message = fmt.Sprintf("Pulling worktree '%s'...", targetName)
+				targetPath := targetWorktree.Path
 
-				// Pull the worktree
-				err := m.svc.Git.PullWorktree(targetWorktree.Path, false)
-				if err != nil {
-					m.message = fmt.Sprintf("Error pulling '%s': %v", targetName, err)
-				} else {
-					// Refresh only this worktree's status for performance
-					m = m.refreshWorktreeStatus(cursor)
-					m.message = fmt.Sprintf("Successfully pulled '%s'", targetName)
+				// Create fetch function for the pull operation
+				fetchFn := func() (string, error) {
+					err := m.svc.Git.PullWorktree(targetPath, false)
+					if err != nil {
+						return fmt.Sprintf("✗ %v", err), err
+					}
+					return "✓ pulled", nil
+				}
+
+				// Create async cell for pull operation
+				eval := async.New(fetchFn)
+				cell := async.NewCell(eval)
+				m.asyncOperations[cursor] = cell
+
+				// Start loading and collect the command
+				if loadCmd := cell.StartLoading(); loadCmd != nil {
+					return m, loadCmd
 				}
 			}
 			return m, nil

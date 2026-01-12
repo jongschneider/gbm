@@ -106,7 +106,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Pull operation creates async.Cell, shows spinner, executes asynchronously",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
