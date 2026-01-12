@@ -3,6 +3,23 @@
 - Use `//nolint:unused` comments for struct fields that will be used in future stories to suppress linter warnings
 - The worktreeTableModel uses index-based references (int) for deleteTarget instead of name-based references for consistency with row operations
 
+- The `tickMsg` type is already defined in `worktree_testls.go` - don't redefine it, reuse from the same package
+
+---
+
+## 2026-01-11 - US-3: Add tick loop for spinner animation
+- What was implemented:
+  - Added `time` import to worktree_table.go
+  - Updated Init() to return tickCmd() which starts the tick loop
+  - Added tickCmd() method that returns tea.Every(100ms) command with tickMsg
+  - Added tickMsg case in Update() that calls Tick() on all asyncStatuses and asyncOperations cells
+  - Tick loop continues by returning tickCmd() from the tickMsg handler
+- Files changed:
+  - cmd/service/worktree_table.go
+- **Learnings for future iterations:**
+  - The tickMsg type is defined in worktree_testls.go, not worktree_table.go - reuse it since both are in same package
+  - The async.Cell.Tick() method updates the spinner animation frame
+  - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
 ## 2026-01-11 - US-1: Add async infrastructure fields to worktreeTableModel struct

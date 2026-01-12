@@ -46,7 +46,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "tickMsg handled in Update, tick loop continues with 100ms interval",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
