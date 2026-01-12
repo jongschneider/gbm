@@ -123,7 +123,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Operation results display immediately, auto-clear after 2 seconds",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",

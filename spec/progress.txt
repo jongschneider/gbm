@@ -42,6 +42,27 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-8: Display pull operation result and auto-clear after 2 seconds
+- What was implemented:
+  - Added clearOperationMsg case handler in Update() to handle result clearing
+  - Updated CellLoadedMsg handler to detect when operation cells complete
+  - When operation cell loads: store result in operationStates[rowIdx]
+  - Set clearAt timestamp to now + 2 seconds
+  - Schedule a clearOperationCmd that fires after 2 seconds
+  - clearOperationMsg handler clears result and updates table display
+  - Results are appended to status column (e.g., '✓ [✓ pulled]')
+  - Results auto-disappear after 2 seconds
+- Files changed:
+  - cmd/service/worktree_table.go (CellLoadedMsg and clearOperationMsg handlers)
+- **Learnings for future iterations:**
+  - clearOperationMsg and clearOperationCmd are already defined in worktree_testls.go (shared package)
+  - cell.View() returns a string directly, not a tuple with error
+  - operationStates map stores result string and clearAt timestamp
+  - The updateTableFromAsyncCells() already handles appending operation results to status
+  - Must schedule clear command AFTER storing the result so table updates show result first
+
+---
+
 ## 2026-01-11 - US-7: Refactor pull operation (l key) to use async.Cell
 - What was implemented:
   - Replaced synchronous pull operation with async.Cell-based approach

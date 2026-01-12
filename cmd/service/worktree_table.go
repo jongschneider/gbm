@@ -221,6 +221,8 @@ func (m worktreeTableModel) tickCmd() tea.Cmd {
 	})
 }
 
+
+
 // refreshTable re-fetches worktrees and rebuilds the table with fresh data
 func (m worktreeTableModel) refreshTable() worktreeTableModel {
 	// Refresh worktrees list
@@ -348,8 +350,32 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
 	case async.CellLoadedMsg:
-		// A status cell finished loading - update the table display
+		// Check which operation cell loaded and store result
+		for rowIdx, cell := range m.asyncOperations {
+			if cell.IsLoaded() && m.operationStates[rowIdx].result == "" {
+				// This operation cell just finished - store result
+				value := cell.View()
+				opState := m.operationStates[rowIdx]
+				opState.result = value
+				opState.clearAt = time.Now().Add(2 * time.Second)
+				m.operationStates[rowIdx] = opState
+				
+				// Schedule clear operation after 2 seconds
+				return m, clearOperationCmd(rowIdx, 2*time.Second)
+			}
+		}
+		// Update table display
 		m.updateTableFromAsyncCells()
+		return m, nil
+
+	case clearOperationMsg:
+		// Clear the operation result for this row
+		if opState, ok := m.operationStates[msg.rowIdx]; ok {
+			opState.result = ""
+			opState.clearAt = time.Time{}
+			m.operationStates[msg.rowIdx] = opState
+			m.updateTableFromAsyncCells()
+		}
 		return m, nil
 
 	case tickMsg:
