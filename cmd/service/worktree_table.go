@@ -396,30 +396,38 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if m.confirmingDelete {
 			switch msg.String() {
 			case "y", "Y":
-				// Get the worktree to delete by index
+				// Start async delete operation
 				if m.deleteTarget < 0 || m.deleteTarget >= len(m.worktrees) {
 					m.message = "Error: invalid delete target"
 					m.confirmingDelete = false
 					return m, nil
 				}
+				
 				targetWorktree := m.worktrees[m.deleteTarget]
+				targetName := targetWorktree.Name
+				deleteIdx := m.deleteTarget
 
-				// Delete the worktree
-				_, err := m.svc.Git.RemoveWorktree(targetWorktree.Name, false, false)
-				if err != nil {
-					m.message = fmt.Sprintf("Error: %v", err)
-					m.confirmingDelete = false
-					return m, nil
+				// Create fetch function for delete operation
+				fetchFn := func() (string, error) {
+					_, err := m.svc.Git.RemoveWorktree(targetName, false, false)
+					if err != nil {
+						return fmt.Sprintf("✗ %v", err), err
+					}
+					return "✓ deleted", nil
 				}
 
-				// Save the deleted target name before rebuilding
-				deletedTargetName := targetWorktree.Name
+				// Create async cell for delete operation
+				eval := async.New(fetchFn)
+				cell := async.NewCell(eval)
+				m.asyncOperations[deleteIdx] = cell
 
-				// Refresh the table with updated data
-				m = m.refreshTable()
-				m.message = fmt.Sprintf("Deleted worktree '%s'", deletedTargetName)
+				// Exit modal and start operation
 				m.confirmingDelete = false
-				m.deleteTarget = -1
+				
+				// Start loading and collect the command
+				if loadCmd := cell.StartLoading(); loadCmd != nil {
+					return m, loadCmd
+				}
 				return m, nil
 
 			case "n", "N", "esc":

@@ -174,7 +174,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "y in modal triggers async delete with spinner, exits confirmation state",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",

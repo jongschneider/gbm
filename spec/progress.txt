@@ -42,6 +42,26 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-11: Handle modal confirmation (y key) with async delete
+- What was implemented:
+  - Refactored y key handler to use async.Cell for delete operation
+  - Delete operation now executes asynchronously instead of blocking
+  - Creates async.Cell[string] with fetch function that calls RemoveWorktree
+  - Cell stored in asyncOperations[deleteIdx]
+  - Returns the StartLoading() command to execute in background
+  - Modal exits (confirmingDelete = false) immediately after creating operation
+  - Spinner shows in the row being deleted while operation runs
+  - Result (success/error) shown after operation completes
+- Files changed:
+  - cmd/service/worktree_table.go (y key handler refactored)
+- **Learnings for future iterations:**
+  - The fetch function must capture targetName in closure to avoid capture bugs
+  - Modal exits before operation completes (async pattern)
+  - Result handling and row reindexing will be in next story (US-12)
+  - Delete operation returns "✓ deleted" on success or "✗ error" on failure
+
+---
+
 ## 2026-01-11 - US-10: Implement delete confirmation modal state (d key)
 - What was implemented:
   - Added tracked branch protection to d key handler
