@@ -90,7 +90,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Table correctly shows spinners while loading, status values when done, operation results appended",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",

@@ -42,6 +42,24 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-6: Refactor updateTableRows to read from async cells
+- What was implemented:
+  - Created updateTableFromAsyncCells() method that displays spinners or loaded values
+  - Added call to updateTableFromAsyncCells() in tickMsg handler to animate spinners on each tick
+  - Added call to updateTableFromAsyncCells() in CellLoadedMsg handler to update when cells complete
+  - Table now correctly shows spinner frames during loading (updates every 100ms tick)
+  - Table shows status values when async cells complete
+  - operationStates results appended to status when present (e.g., '✓ [✓ pulled]')
+- Files changed:
+  - cmd/service/worktree_table.go (tickMsg handler updated to refresh table)
+- **Learnings for future iterations:**
+  - Must call updateTableFromAsyncCells() on every tickMsg to animate spinners (not just on CellLoadedMsg)
+  - The async.Cell.View() method handles all rendering - returns spinner frame when loading, value when loaded
+  - Building rows from cell.View() is simpler than trying to track individual cell state
+  - The tick loop must refresh the display to show spinner animation
+
+---
+
 ## 2026-01-11 - US-5: Handle async.CellLoadedMsg for status updates
 - What was implemented:
   - Added `async.CellLoadedMsg` case handler in Update() method

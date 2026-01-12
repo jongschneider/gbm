@@ -360,6 +360,8 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		for _, cell := range m.asyncOperations {
 			cell.Tick()
 		}
+		// Refresh display to show new spinner frame
+		m.updateTableFromAsyncCells()
 		// Continue tick loop
 		return m, m.tickCmd()
 
