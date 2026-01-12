@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"gbm/internal/git"
 	"gbm/pkg/tui/async"
@@ -153,7 +154,14 @@ func newWorktreeTable(worktrees []git.Worktree, trackedBranches map[string]bool,
 }
 
 func (m worktreeTableModel) Init() tea.Cmd {
-	return nil
+	return m.tickCmd()
+}
+
+// tickCmd returns a command that sends tick messages for spinner animation.
+func (m worktreeTableModel) tickCmd() tea.Cmd {
+	return tea.Every(100*time.Millisecond, func(t time.Time) tea.Msg {
+		return tickMsg{}
+	})
 }
 
 // refreshTable re-fetches worktrees and rebuilds the table with fresh data
@@ -245,6 +253,17 @@ func (m worktreeTableModel) refreshWorktreeStatus(index int) worktreeTableModel 
 func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
+	case tickMsg:
+		// Tick all async cells to advance spinner animation
+		for _, cell := range m.asyncStatuses {
+			cell.Tick()
+		}
+		for _, cell := range m.asyncOperations {
+			cell.Tick()
+		}
+		// Continue tick loop
+		return m, m.tickCmd()
+
 	case tea.KeyMsg:
 		// Handle confirmation state
 		if m.confirmingDelete {
