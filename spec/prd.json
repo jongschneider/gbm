@@ -140,7 +140,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Push uses async.Cell, respects tracked branch protection, shows result with auto-clear",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",

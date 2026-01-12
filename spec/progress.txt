@@ -42,6 +42,25 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-9: Refactor push operation (p key) to use async.Cell
+- What was implemented:
+  - Refactored push operation to use async.Cell-based approach (similar to pull)
+  - Kept tracked branch protection: push is blocked on tracked branches
+  - Push operation now creates async.Cell[string] for the operation
+  - Fetch function executes git push and returns result string ("✓ pushed" or "✗ error")
+  - Cell stored in asyncOperations[cursor] for that row
+  - Spinner shows while push runs, result displays after (same auto-clear as pull)
+  - Results auto-disappear after 2 seconds
+- Files changed:
+  - cmd/service/worktree_table.go (p key handler refactored)
+- **Learnings for future iterations:**
+  - Push still respects tracked branch protection (early return if tracked)
+  - The async operation pattern is now consistent for pull and push
+  - Both use same result string format: "✓ operation_name" or "✗ error_details"
+  - The clearOperationMsg handler serves both pull and push operations
+
+---
+
 ## 2026-01-11 - US-8: Display pull operation result and auto-clear after 2 seconds
 - What was implemented:
   - Added clearOperationMsg case handler in Update() to handle result clearing
