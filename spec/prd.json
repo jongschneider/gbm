@@ -1,0 +1,386 @@
+[
+  {
+    "category": "infrastructure",
+    "description": "Add async infrastructure fields to worktreeTableModel struct",
+    "steps": [
+      "Open cmd/service/worktree_table.go",
+      "Add field: asyncStatuses map[int]*async.Cell[string]",
+      "Add field: asyncOperations map[int]*async.Cell[string]",
+      "Add field: operationStates map[int]operationState",
+      "Add field: confirmingDelete bool",
+      "Add field: deleteTarget int",
+      "Define operationState type with fields: result string, completedAt time.Time",
+      "Verify code compiles with: go build ./cmd/..."
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "All fields exist in struct and code compiles without errors",
+    "passes": false
+  },
+  {
+    "category": "infrastructure",
+    "description": "Initialize async maps in model constructor",
+    "steps": [
+      "Find newWorktreeTableModel function in worktree_table.go",
+      "Initialize asyncStatuses as empty map[int]*async.Cell[string]{}",
+      "Initialize asyncOperations as empty map[int]*async.Cell[string]{}",
+      "Initialize operationStates as empty map[int]operationState{}",
+      "Initialize confirmingDelete as false",
+      "Initialize deleteTarget as -1",
+      "Verify code compiles"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Constructor initializes all async maps and modal fields",
+    "passes": false
+  },
+  {
+    "category": "infrastructure",
+    "description": "Add tick loop for spinner animation",
+    "steps": [
+      "Create tickMsg struct type",
+      "In Init() method, return tea.Every(100*time.Millisecond, func(t time.Time) tea.Msg { return tickMsg{} })",
+      "In Update() method, add case for tickMsg",
+      "On tickMsg: call Tick() on all asyncStatuses cells",
+      "On tickMsg: call Tick() on all asyncOperations cells",
+      "Return tea.Every(100ms) command to continue tick loop",
+      "Verify spinners animate when cells are loading"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "tickMsg handled in Update, tick loop continues with 100ms interval",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Create async.Cell for each worktree status on Init",
+    "steps": [
+      "In Init() method, iterate over worktrees slice",
+      "For each worktree at index i, create async.Cell[string] with fetch function",
+      "Fetch function should: run git fetch for that branch, then call GetBranchStatus()",
+      "Store cell in asyncStatuses[i]",
+      "Call StartLoading() on each cell",
+      "Verify cells start in loading state with spinner"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Each worktree row has an async.Cell created and loading initiated",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Handle async.CellLoadedMsg for status updates",
+    "steps": [
+      "In Update() method, add case for async.CellLoadedMsg[string]",
+      "Find which row the loaded cell belongs to by comparing cell pointers",
+      "Update the table row to show the loaded status value",
+      "Call updateTableRows() to refresh display",
+      "Verify status values appear after loading completes (✓, ↑ 3, ↓ 2, etc.)"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "CellLoadedMsg updates the correct row with status value, spinner disappears",
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Refactor updateTableRows to read from async cells",
+    "steps": [
+      "Modify updateTableRows() function",
+      "For Git Status column: check if asyncStatuses[rowIdx] exists",
+      "If cell is loading: display spinner frame from cell.View()",
+      "If cell is loaded: display the status value",
+      "If operationStates[rowIdx] has a result: append it to status (e.g., '✓ [✓ pulled]')",
+      "Verify table displays spinners during load, values after"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Table correctly shows spinners while loading, status values when done, operation results appended",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Refactor pull operation (l key) to use async.Cell",
+    "steps": [
+      "Find handlePull or 'l' key handler in Update()",
+      "Create new async.Cell[string] for the operation",
+      "Cell fetch function: execute git pull, return success/error message",
+      "Store cell in asyncOperations[cursorRow]",
+      "Call StartLoading() on the cell",
+      "Update table row to show spinner in status column",
+      "Verify pull shows spinner while running"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Pull operation creates async.Cell, shows spinner, executes asynchronously",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Display pull operation result and auto-clear after 2 seconds",
+    "steps": [
+      "Handle async.CellLoadedMsg for operation cells",
+      "On completion: store result in operationStates[rowIdx] with timestamp",
+      "Display result appended to status: '✓ [✓ pulled]' or '✓ [error: failed]'",
+      "Create clearOperationMsg type with rowIdx field",
+      "Return tea.Tick(2*time.Second) command that sends clearOperationMsg{rowIdx}",
+      "Handle clearOperationMsg: remove result from operationStates[rowIdx]",
+      "Refresh table display",
+      "Verify results appear then disappear after 2 seconds"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Operation results display immediately, auto-clear after 2 seconds",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Refactor push operation (p key) to use async.Cell",
+    "steps": [
+      "Find handlePush or 'p' key handler in Update()",
+      "Keep existing tracked branch protection (block push on tracked branches)",
+      "Create new async.Cell[string] for the operation",
+      "Cell fetch function: execute git push, return success/error message",
+      "Store cell in asyncOperations[cursorRow]",
+      "Call StartLoading() on the cell",
+      "Apply same result display and auto-clear pattern as pull",
+      "Verify push is blocked on tracked branches, works on ad-hoc branches"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Push uses async.Cell, respects tracked branch protection, shows result with auto-clear",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Implement delete confirmation modal state (d key)",
+    "steps": [
+      "Find handleDelete or 'd' key handler in Update()",
+      "Check if current branch is tracked: if so, ignore d key (blocked)",
+      "Set confirmingDelete = true",
+      "Set deleteTarget = current cursor row",
+      "Update View() to show confirmation in help text: 'Delete <name>? (y/n)'",
+      "Block all other operations while confirmingDelete is true",
+      "Allow only y, n, esc keys to be processed in modal state",
+      "Verify d key enters modal, shows confirmation prompt"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "d key sets modal state, shows confirmation prompt, blocks other operations",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Handle modal confirmation (y key) with async delete",
+    "steps": [
+      "In Update(), check if confirmingDelete is true when y key pressed",
+      "Create async.Cell[string] for delete operation",
+      "Cell fetch function: execute worktree removal command",
+      "Store cell in asyncOperations[deleteTarget]",
+      "Call StartLoading()",
+      "Set confirmingDelete = false to exit modal",
+      "Show spinner in the row being deleted",
+      "Verify y key triggers async delete, exits modal"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "y in modal triggers async delete with spinner, exits confirmation state",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Handle modal cancellation (n key or other keys)",
+    "steps": [
+      "In Update(), check if confirmingDelete is true when n, esc, or other key pressed",
+      "Set confirmingDelete = false",
+      "Set deleteTarget = -1",
+      "Restore normal help text",
+      "Resume normal navigation and operations",
+      "Verify n/esc cancels modal, any non-y key cancels modal"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Non-y keys in modal cancel confirmation, restore normal state",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Implement row reindexing after delete completes",
+    "steps": [
+      "Handle async.CellLoadedMsg for delete operation",
+      "Remove deleted worktree from worktrees slice",
+      "Reindex asyncStatuses: for i > deletedIdx, move [i] to [i-1]",
+      "Reindex asyncOperations: for i > deletedIdx, move [i] to [i-1]",
+      "Reindex operationStates: for i > deletedIdx, move [i] to [i-1]",
+      "Delete entries for old max index",
+      "Adjust cursor if deleted row was last row",
+      "Clear operation state for deleted row (no 2-second display)",
+      "Refresh table",
+      "Verify maps are correctly reindexed, cursor adjusts properly"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Delete completion removes row, reindexes all maps, adjusts cursor",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Add tracked branch protection for delete",
+    "steps": [
+      "In d key handler, check if current worktree branch is in trackedBranches map",
+      "If tracked: do nothing (ignore d key)",
+      "Update help text View() to hide d option when on tracked branch",
+      "Verify d key is ignored on tracked branches like main",
+      "Verify d key works on ad-hoc branches"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "d key blocked on tracked branches, hidden in help text, works on ad-hoc",
+    "passes": false
+  },
+  {
+    "category": "functional",
+    "description": "Support concurrent operations on multiple rows",
+    "steps": [
+      "Verify asyncOperations map allows different row indices simultaneously",
+      "Test: start pull on row 0, then start pull on row 2 before row 0 completes",
+      "Both rows should show spinners independently",
+      "Both rows should show results when their operations complete",
+      "Navigation should work freely while operations run",
+      "Verify no blocking or queuing between rows"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Multiple rows can have active operations simultaneously without blocking",
+    "passes": false
+  },
+  {
+    "category": "ui",
+    "description": "Update help text to show contextual options",
+    "steps": [
+      "In View() method, build help text dynamically",
+      "Hide p option when on tracked branch",
+      "Hide d option when on tracked branch",
+      "Show 'Delete <name>? (y/n)' when confirmingDelete is true",
+      "Show standard help when not in modal: 'l: pull  p: push  d: delete  enter: select  q: quit'",
+      "Verify help text updates as cursor moves between tracked and ad-hoc branches"
+    ],
+    "files": ["cmd/service/worktree_table.go"],
+    "stop_condition": "Help text reflects current context: tracked branch restrictions, modal state",
+    "passes": false
+  },
+  {
+    "category": "testing",
+    "description": "Add teatest for initial loading with spinners",
+    "steps": [
+      "Create cmd/service/worktree_table_test.go if not exists",
+      "Write test: TestWorktreeTable_InitialLoading",
+      "Create model with mock worktrees",
+      "Call Init(), verify spinners appear in initial View()",
+      "Simulate tick messages, verify spinner frames change",
+      "Simulate CellLoadedMsg, verify status values appear",
+      "Run test: go test ./cmd/service -run TestWorktreeTable_InitialLoading"
+    ],
+    "files": ["cmd/service/worktree_table_test.go", "cmd/service/worktree_table.go"],
+    "stop_condition": "Test passes, verifies spinner → status transition",
+    "passes": false
+  },
+  {
+    "category": "testing",
+    "description": "Add teatest for pull operation",
+    "steps": [
+      "Write test: TestWorktreeTable_PullOperation",
+      "Create model with mock worktrees and mock git service",
+      "Send 'l' key message",
+      "Verify spinner appears in the row",
+      "Simulate operation completion",
+      "Verify result appears: '[✓ pulled]'",
+      "Simulate 2 second tick",
+      "Verify result clears",
+      "Run test: go test ./cmd/service -run TestWorktreeTable_PullOperation"
+    ],
+    "files": ["cmd/service/worktree_table_test.go"],
+    "stop_condition": "Test passes, verifies pull flow including auto-clear",
+    "passes": false
+  },
+  {
+    "category": "testing",
+    "description": "Add teatest for push operation with tracked branch protection",
+    "steps": [
+      "Write test: TestWorktreeTable_PushOperation",
+      "Test case 1: cursor on tracked branch, send 'p', verify no operation started",
+      "Test case 2: cursor on ad-hoc branch, send 'p', verify operation starts",
+      "Verify result display and auto-clear same as pull",
+      "Run test: go test ./cmd/service -run TestWorktreeTable_PushOperation"
+    ],
+    "files": ["cmd/service/worktree_table_test.go"],
+    "stop_condition": "Test passes, verifies push blocked on tracked, works on ad-hoc",
+    "passes": false
+  },
+  {
+    "category": "testing",
+    "description": "Add teatest for delete confirmation flow",
+    "steps": [
+      "Write test: TestWorktreeTable_DeleteFlow",
+      "Test case 1: cursor on tracked branch, send 'd', verify modal not entered",
+      "Test case 2: cursor on ad-hoc branch, send 'd', verify confirmingDelete true",
+      "Test case 3: in modal, send 'n', verify modal cancelled",
+      "Test case 4: in modal, send 'y', verify delete operation started",
+      "Verify row removed and maps reindexed after delete completes",
+      "Run test: go test ./cmd/service -run TestWorktreeTable_DeleteFlow"
+    ],
+    "files": ["cmd/service/worktree_table_test.go"],
+    "stop_condition": "Test passes, verifies delete modal and reindexing",
+    "passes": false
+  },
+  {
+    "category": "testing",
+    "description": "Add teatest for concurrent operations",
+    "steps": [
+      "Write test: TestWorktreeTable_ConcurrentOperations",
+      "Send 'l' on row 0, start operation",
+      "Move cursor to row 2, send 'l', start second operation",
+      "Verify both rows show spinners",
+      "Complete first operation, verify row 0 shows result while row 2 still has spinner",
+      "Complete second operation, verify both rows show results",
+      "Run test: go test ./cmd/service -run TestWorktreeTable_ConcurrentOperations"
+    ],
+    "files": ["cmd/service/worktree_table_test.go"],
+    "stop_condition": "Test passes, verifies independent concurrent operations",
+    "passes": false
+  },
+  {
+    "category": "testing",
+    "description": "Add teatest for selection output",
+    "steps": [
+      "Write test: TestWorktreeTable_Selection",
+      "Move cursor to a row, send 'enter' key",
+      "Verify model returns tea.Quit command",
+      "Verify selected worktree path is captured for stdout output",
+      "Run test: go test ./cmd/service -run TestWorktreeTable_Selection"
+    ],
+    "files": ["cmd/service/worktree_table_test.go"],
+    "stop_condition": "Test passes, verifies enter outputs path and quits",
+    "passes": false
+  },
+  {
+    "category": "cleanup",
+    "description": "Remove testls command after validation",
+    "steps": [
+      "Run full test suite: just test",
+      "Perform manual validation using validate-tmux-session skill",
+      "Delete file: cmd/service/worktree_testls.go",
+      "Remove testls command registration from root.go",
+      "Verify build: go build ./cmd/...",
+      "Verify tests still pass: just test"
+    ],
+    "files": ["cmd/service/worktree_testls.go", "cmd/service/root.go"],
+    "stop_condition": "testls command removed, all tests pass, build succeeds",
+    "passes": false
+  },
+  {
+    "category": "validation",
+    "description": "Manual validation checklist",
+    "steps": [
+      "Run: just install",
+      "Navigate to test repo: ~/code/scratch/test/worktrees/TEST",
+      "Run: gbm2 wt list",
+      "Verify: Table loads with spinners, then shows statuses",
+      "Verify: Pull (l) works on any worktree",
+      "Verify: Push (p) blocked on tracked branches (main)",
+      "Verify: Delete (d) shows confirmation prompt",
+      "Verify: Delete (d) blocked on tracked branches",
+      "Verify: Results auto-clear after 2 seconds",
+      "Verify: Multiple concurrent operations work",
+      "Verify: Selection (enter) outputs path to stdout"
+    ],
+    "files": [],
+    "stop_condition": "All manual validation items checked and working",
+    "passes": false
+  }
+]
