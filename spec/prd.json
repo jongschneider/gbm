@@ -208,7 +208,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Delete completion removes row, reindexes all maps, adjusts cursor",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",

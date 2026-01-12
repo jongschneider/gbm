@@ -360,7 +360,44 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				opState.clearAt = time.Now().Add(2 * time.Second)
 				m.operationStates[rowIdx] = opState
 				
-				// Schedule clear operation after 2 seconds
+				// Handle delete: remove worktree and reindex all maps
+				if opState.operation == "delete" && rowIdx < len(m.worktrees) {
+					// Remove deleted worktree from slice
+					m.worktrees = append(m.worktrees[:rowIdx], m.worktrees[rowIdx+1:]...)
+					
+					// Clear operation state and cell for deleted row (no 2-second display)
+					delete(m.operationStates, rowIdx)
+					delete(m.asyncOperations, rowIdx)
+					
+					// Reindex all maps for rows > rowIdx
+					for i := rowIdx + 1; i < len(m.worktrees)+1; i++ {
+						if state, ok := m.operationStates[i]; ok {
+							m.operationStates[i-1] = state
+							delete(m.operationStates, i)
+						}
+						if cell, ok := m.asyncOperations[i]; ok {
+							m.asyncOperations[i-1] = cell
+							delete(m.asyncOperations, i)
+						}
+						if status, ok := m.asyncStatuses[i]; ok {
+							m.asyncStatuses[i-1] = status
+							delete(m.asyncStatuses, i)
+						}
+					}
+					
+					// Adjust cursor: move up by 1 if we deleted the last row, stay otherwise
+					newCursor := rowIdx
+					if rowIdx >= len(m.worktrees) && len(m.worktrees) > 0 {
+						newCursor = len(m.worktrees) - 1
+					}
+					m.table.SetCursor(newCursor)
+					
+					// Update table display
+					m.updateTableFromAsyncCells()
+					return m, nil
+				}
+				
+				// Schedule clear operation after 2 seconds for non-delete operations
 				return m, clearOperationCmd(rowIdx, 2*time.Second)
 			}
 		}
@@ -420,6 +457,11 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				eval := async.New(fetchFn)
 				cell := async.NewCell(eval)
 				m.asyncOperations[deleteIdx] = cell
+				
+				// Record operation type
+				opState := m.operationStates[deleteIdx]
+				opState.operation = "delete"
+				m.operationStates[deleteIdx] = opState
 
 				// Exit modal and start operation
 				m.confirmingDelete = false
@@ -479,6 +521,11 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				eval := async.New(fetchFn)
 				cell := async.NewCell(eval)
 				m.asyncOperations[cursor] = cell
+				
+				// Record operation type
+				opState := m.operationStates[cursor]
+				opState.operation = "pull"
+				m.operationStates[cursor] = opState
 
 				// Start loading and collect the command
 				if loadCmd := cell.StartLoading(); loadCmd != nil {
@@ -513,6 +560,11 @@ func (m worktreeTableModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				eval := async.New(fetchFn)
 				cell := async.NewCell(eval)
 				m.asyncOperations[cursor] = cell
+				
+				// Record operation type
+				opState := m.operationStates[cursor]
+				opState.operation = "push"
+				m.operationStates[cursor] = opState
 
 				// Start loading and collect the command
 				if loadCmd := cell.StartLoading(); loadCmd != nil {

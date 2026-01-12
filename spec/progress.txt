@@ -42,6 +42,29 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - US-12: Implement row reindexing after delete completes
+- What was implemented:
+  - Enhanced CellLoadedMsg handler to detect and handle delete operations
+  - All operations now store their type in operationState.operation field
+  - Pull/push/delete handlers set operation = "pull"/"push"/"delete"
+  - When delete operation completes: remove worktree from worktrees slice
+  - Reindex all three maps (asyncStatuses, asyncOperations, operationStates)
+  - Shift entries for rows > deletedIdx down by 1
+  - Delete old entries at max index to clean up
+  - Adjust cursor: keep at current position unless deleted row was last
+  - No 2-second display for delete result (operation state cleared immediately)
+  - Table refreshed to show new state
+- Files changed:
+  - cmd/service/worktree_table.go (operation type tracking, reindexing logic)
+- **Learnings for future iterations:**
+  - Must track operation type to detect deletes in CellLoadedMsg handler
+  - Reindexing requires shifting all map entries > deletedIdx by -1
+  - Must clean up old entries (delete from maps) after shifting
+  - Delete doesn't show result with auto-clear (clears immediately)
+  - Cursor adjustment prevents out-of-bounds after deletion
+
+---
+
 ## 2026-01-11 - US-11: Handle modal confirmation (y key) with async delete
 - What was implemented:
   - Refactored y key handler to use async.Cell for delete operation
