@@ -138,12 +138,17 @@ func newWorktreeTable(worktrees []git.Worktree, trackedBranches map[string]bool,
 	t.SetStyles(s)
 
 	return worktreeTableModel{
-		table:           t,
-		worktrees:       worktrees,
-		trackedBranches: trackedBranches,
-		currentWorktree: currentWorktree,
-		svc:             svc,
-		branchStatuses:  branchStatuses,
+		table:            t,
+		worktrees:        worktrees,
+		trackedBranches:  trackedBranches,
+		currentWorktree:  currentWorktree,
+		svc:              svc,
+		branchStatuses:   branchStatuses,
+		confirmingDelete: false,
+		deleteTarget:     -1,
+		asyncStatuses:    make(map[int]*async.Cell[string]),
+		asyncOperations:  make(map[int]*async.Cell[string]),
+		operationStates:  make(map[int]operationState),
 	}
 }
 

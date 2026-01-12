@@ -5,7 +5,7 @@ You are an autonomous coding agent working on a software project.
 ## Your Task
 
 1. Read the PRD at `spec/prd.json`
-2. Read the progress log at `progress.txt` (check Codebase Patterns section first)
+2. Read the progress log at `spec/progress.txt` (check Codebase Patterns section first)
 4. Pick the **highest priority** user story where `passes: false`
 5. Implement that single user story
 6. Run quality checks (use just validate for testing/linting/validation)
@@ -131,3 +131,5 @@ If there are still stories with `passes: false`, end your response normally (ano
 - Commit frequently
 - Keep CI green
 - Read the Codebase Patterns section in progress.txt before starting
+- If ALL stories are complete and passing, reply with:
+<promise>COMPLETE</promise>
