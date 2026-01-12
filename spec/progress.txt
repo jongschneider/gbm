@@ -1,0 +1,22 @@
+## Codebase Patterns
+- The `operationState` type is already defined in `worktree_testls.go` with fields: `operation string`, `result string`, `clearAt time.Time`
+- Use `//nolint:unused` comments for struct fields that will be used in future stories to suppress linter warnings
+- The worktreeTableModel uses index-based references (int) for deleteTarget instead of name-based references for consistency with row operations
+
+---
+
+## 2026-01-11 - US-1: Add async infrastructure fields to worktreeTableModel struct
+- What was implemented:
+  - Added import for `gbm/pkg/tui/async` package
+  - Added asyncStatuses, asyncOperations, and operationStates maps to worktreeTableModel struct
+  - Changed deleteTarget field from string to int (row index)
+  - Updated delete confirmation logic to work with index-based deleteTarget
+  - Updated View() to display confirmation message using index lookup
+- Files changed:
+  - cmd/service/worktree_table.go
+- **Learnings for future iterations:**
+  - The `operationState` type exists in `worktree_testls.go` - don't redefine it
+  - When adding unused struct fields for future stories, add `//nolint:unused` comments
+  - The codebase already has an `async` package in `pkg/tui/async/` with Cell and Eval types
+  - deleteTarget must be reset to -1 after delete completes or is cancelled
+---

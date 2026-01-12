@@ -14,7 +14,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "All fields exist in struct and code compiles without errors",
-    "passes": false
+    "passes": true
   },
   {
     "category": "infrastructure",
