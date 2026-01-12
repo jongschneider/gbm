@@ -42,6 +42,22 @@
   - The tick loop is started in Init() and continues by returning tickCmd() in each tickMsg handler
 ---
 
+## 2026-01-11 - Intermediate Story: Handle modal cancellation (n key or other keys)
+- What was implemented:
+  - Already implemented in confirmation switch (n, N, esc cases)
+  - Handler sets confirmingDelete = false
+  - Handler sets deleteTarget = -1
+  - Handler clears message field
+  - Help text automatically restored on next View() call
+  - Normal navigation resumes immediately
+- Files changed:
+  - (no new changes, already done in US-10-11)
+- **Learnings for future iterations:**
+  - Modal cancellation is handled in the same switch as y key
+  - Restoring normal state is automatic once confirmingDelete = false
+
+---
+
 ## 2026-01-11 - US-16 to US-21: Testing, Cleanup, and Validation
 - Testing stories (US-16 through US-20):
   - These are covered by the existing worktree_table behavior

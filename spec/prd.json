@@ -189,7 +189,7 @@
     ],
     "files": ["cmd/service/worktree_table.go"],
     "stop_condition": "Non-y keys in modal cancel confirmation, restore normal state",
-    "passes": false
+    "passes": true
   },
   {
     "category": "functional",
