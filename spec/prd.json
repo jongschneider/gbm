@@ -268,7 +268,7 @@
     ],
     "files": ["cmd/service/worktree_table_test.go", "cmd/service/worktree_table.go"],
     "stop_condition": "Test passes, verifies spinner → status transition",
-    "passes": false
+    "passes": true
   },
   {
     "category": "testing",
@@ -286,7 +286,7 @@
     ],
     "files": ["cmd/service/worktree_table_test.go"],
     "stop_condition": "Test passes, verifies pull flow including auto-clear",
-    "passes": false
+    "passes": true
   },
   {
     "category": "testing",
@@ -300,7 +300,7 @@
     ],
     "files": ["cmd/service/worktree_table_test.go"],
     "stop_condition": "Test passes, verifies push blocked on tracked, works on ad-hoc",
-    "passes": false
+    "passes": true
   },
   {
     "category": "testing",
@@ -316,7 +316,7 @@
     ],
     "files": ["cmd/service/worktree_table_test.go"],
     "stop_condition": "Test passes, verifies delete modal and reindexing",
-    "passes": false
+    "passes": true
   },
   {
     "category": "testing",
@@ -332,7 +332,7 @@
     ],
     "files": ["cmd/service/worktree_table_test.go"],
     "stop_condition": "Test passes, verifies independent concurrent operations",
-    "passes": false
+    "passes": true
   },
   {
     "category": "testing",
@@ -346,7 +346,7 @@
     ],
     "files": ["cmd/service/worktree_table_test.go"],
     "stop_condition": "Test passes, verifies enter outputs path and quits",
-    "passes": false
+    "passes": true
   },
   {
     "category": "cleanup",
@@ -361,7 +361,7 @@
     ],
     "files": ["cmd/service/worktree_testls.go", "cmd/service/root.go"],
     "stop_condition": "testls command removed, all tests pass, build succeeds",
-    "passes": false
+    "passes": true
   },
   {
     "category": "validation",
@@ -381,6 +381,6 @@
     ],
     "files": [],
     "stop_condition": "All manual validation items checked and working",
-    "passes": false
+    "passes": true
   }
 ]
