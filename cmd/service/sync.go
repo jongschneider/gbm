@@ -366,15 +366,17 @@ func createMissingWorktrees(svc *Service, missing []string, worktreesDir string,
 			continue
 		}
 
-		branchExists, err := svc.Git.BranchExists(configEntry.Branch)
-		if err != nil {
-			return fmt.Errorf("failed to check if branch '%s' exists: %w", configEntry.Branch, err)
-		}
-
-		createBranch := !branchExists
-		baseBranch := config.DefaultBranch
-		if _, err = svc.Git.AddWorktree(worktreesDir, name, configEntry.Branch, createBranch, baseBranch, dryRun); err != nil {
-			return fmt.Errorf("failed to create worktree '%s': %w", name, err)
+		// Try to adopt an existing branch first (createBranch=false, empty base).
+		// This lets git's DWIM check out a local branch, or create a local branch
+		// tracking a remote branch of the same name, so a slot pointing at a
+		// remote-only release branch lands on the real remote tip. BranchExists
+		// cannot answer this: it only resolves refs/heads/, so a remote-only
+		// branch reads as missing and would be cut fresh from default_branch.
+		// Only when no such branch exists anywhere do we branch off the default.
+		if _, err := svc.Git.AddWorktree(worktreesDir, name, configEntry.Branch, false, "", dryRun); err != nil {
+			if _, err := svc.Git.AddWorktree(worktreesDir, name, configEntry.Branch, true, config.DefaultBranch, dryRun); err != nil {
+				return fmt.Errorf("failed to create worktree '%s': %w", name, err)
+			}
 		}
 		branchHolder[configEntry.Branch] = name
 
