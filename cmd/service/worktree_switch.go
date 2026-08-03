@@ -112,10 +112,7 @@ func resolvePreviousWorktree(svc *Service, name string) (string, error) {
 
 	state := svc.GetState()
 	if state.PreviousWorktree == "" {
-		if ShouldUseJSON() {
-			return "", HandleError(ErrNoPreviousWorktree.Error())
-		}
-		return "", ErrNoPreviousWorktree
+		return "", ReportError(ErrNoPreviousWorktree)
 	}
 	PrintMessage("Switching to previous worktree: %s\n", state.PreviousWorktree)
 	return state.PreviousWorktree, nil
@@ -125,10 +122,7 @@ func resolvePreviousWorktree(svc *Service, name string) (string, error) {
 func findWorktreeByName(svc *Service, name string) (*git.Worktree, error) {
 	worktrees, err := svc.Git.ListWorktrees(false)
 	if err != nil {
-		if ShouldUseJSON() {
-			return nil, HandleError(fmt.Sprintf("failed to list worktrees: %v", err))
-		}
-		return nil, fmt.Errorf("failed to list worktrees: %w", err)
+		return nil, ReportError(fmt.Errorf("failed to list worktrees: %w", err))
 	}
 
 	for i, wt := range worktrees {
@@ -137,10 +131,7 @@ func findWorktreeByName(svc *Service, name string) (*git.Worktree, error) {
 		}
 	}
 
-	if ShouldUseJSON() {
-		return nil, HandleError(fmt.Sprintf("worktree '%s' not found", name))
-	}
-	return nil, fmt.Errorf("worktree '%s' not found", name)
+	return nil, ReportError(fmt.Errorf("worktree '%s' not found", name))
 }
 
 // updateWorktreeState updates the state with current and previous worktree info.

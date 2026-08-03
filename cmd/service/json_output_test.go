@@ -3,8 +3,10 @@ package service
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -254,69 +256,50 @@ func TestJSONOutput_HandleOutput(t *testing.T) {
 	SetGlobalFlags(&CLIFlags{})
 }
 
-// TestJSONOutput_HandleError tests error routing based on flags.
-func TestJSONOutput_HandleError(t *testing.T) {
+// TestReportError pins the contract that replaced HandleError: the error is
+// always returned, so --json mode cannot report success on a failure.
+func TestReportError(t *testing.T) {
 	errMsg := "test error"
 
-	t.Run("JSON error when flag set", func(t *testing.T) {
-		// Arrange: Capture stdout
+	t.Run("emits the JSON envelope and still returns the error", func(t *testing.T) {
 		r, w, err := os.Pipe()
 		require.NoError(t, err)
 		oldStdout := os.Stdout
 		os.Stdout = w
 
 		SetGlobalFlags(&CLIFlags{JSON: true})
+		returned := ReportError(errors.New(errMsg))
 
-		// Act
-		err = HandleError(errMsg)
 		require.NoError(t, w.Close())
-
-		// Restore stdout
 		os.Stdout = oldStdout
 
-		// Assert
-		require.NoError(t, err)
+		require.Error(t, returned, "the error must propagate so the process exits non-zero")
+		assert.Equal(t, errMsg, returned.Error())
 
 		var buf bytes.Buffer
 		_, err = io.Copy(&buf, r)
 		require.NoError(t, err)
 
 		var result JSONOutput
-		err = json.Unmarshal(buf.Bytes()[:len(buf.String())-1], &result)
-		require.NoError(t, err)
+		require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &result))
 		assert.False(t, result.Success)
 		assert.Equal(t, errMsg, result.Error)
 	})
 
-	t.Run("Text error when flag not set", func(t *testing.T) {
-		// Capture stderr for error output
-		r, w, err := os.Pipe()
-		require.NoError(t, err)
-		oldStderr := os.Stderr
-		os.Stderr = w
-
+	t.Run("returns the error unchanged in text mode", func(t *testing.T) {
 		SetGlobalFlags(&CLIFlags{JSON: false})
 
-		// Act
-		err = HandleError(errMsg)
-		require.NoError(t, w.Close())
+		sentinel := errors.New(errMsg)
+		returned := ReportError(sentinel)
 
-		// Restore stderr
-		os.Stderr = oldStderr
-
-		// Assert
-		require.NoError(t, err)
-
-		var buf bytes.Buffer
-		_, err = io.Copy(&buf, r)
-		require.NoError(t, err)
-
-		// Should print to stderr in text format
-		assert.Contains(t, buf.String(), "Error:")
-		assert.Contains(t, buf.String(), errMsg)
+		require.ErrorIs(t, returned, sentinel, "the original error must survive for errors.Is checks")
 	})
 
-	// Cleanup
+	t.Run("nil stays nil", func(t *testing.T) {
+		SetGlobalFlags(&CLIFlags{JSON: true})
+		assert.NoError(t, ReportError(nil))
+	})
+
 	SetGlobalFlags(&CLIFlags{})
 }
 

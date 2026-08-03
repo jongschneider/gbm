@@ -137,13 +137,19 @@ func HandleOutput(data any) error {
 	return nil
 }
 
-// HandleError is a helper function that handles error output based on flags.
-// If JSON output is requested, it outputs error JSON to stdout.
-// If text output is requested, it prints error to stderr.
-func HandleError(errMessage string) error {
-	if ShouldUseJSON() {
-		return OutputJSONError(errMessage)
+// ReportError emits the JSON error envelope when --json is set, then returns the
+// error either way so the command fails and the process exits non-zero.
+//
+// It returns the error rather than swallowing it: a helper that printed the
+// failure and returned nil made --json mode report success, and left callers
+// holding a nil result they went on to dereference.
+func ReportError(err error) error {
+	if err == nil {
+		return nil
 	}
-	PrintError("%s\n", errMessage)
-	return nil
+	if ShouldUseJSON() {
+		//nolint:errcheck // The original error is returned regardless of marshaling
+		OutputJSONError(err.Error())
+	}
+	return err
 }

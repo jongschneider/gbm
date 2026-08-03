@@ -16,10 +16,7 @@ import (
 // runTUIMode launches the interactive TUI workflow.
 func runTUIMode(svc *Service) error {
 	if !ShouldAllowInput() {
-		if ShouldUseJSON() {
-			return HandleError("TUI mode requires interactive input. Use 'gbm worktree add <name> <branch>' for non-interactive mode")
-		}
-		return errors.New("TUI mode requires interactive input. Use 'gbm worktree add <name> <branch>' for non-interactive mode")
+		return ReportError(errors.New("TUI mode requires interactive input. Use 'gbm worktree add <name> <branch>' for non-interactive mode"))
 	}
 	return runWorktreeAddWizardTUI(svc)
 }
@@ -157,10 +154,7 @@ func shouldPromptForBranchCreation(err error, alreadyCreating bool) bool {
 // if the user declines.
 func promptAndCreateBranch(svc *Service, worktreesDir, worktreeName, branchName, baseBranch string, dryRun bool) (*git.Worktree, error) {
 	if !ShouldAllowInput() {
-		if ShouldUseJSON() {
-			return nil, HandleError(fmt.Sprintf("Branch '%s' does not exist and --no-input mode prevents prompting", branchName))
-		}
-		return nil, fmt.Errorf("branch '%s' does not exist. Use -b to create it", branchName)
+		return nil, ReportError(fmt.Errorf("branch '%s' does not exist. Use -b to create it", branchName))
 	}
 
 	fmt.Fprintf(os.Stderr, "Branch '%s' does not exist. Create it as a new branch? (y/N): ", branchName)
@@ -201,15 +195,13 @@ func outputWorktreeCreated(wt *git.Worktree) error {
 	return nil
 }
 
-// handleAddError returns an error, formatting for JSON output if needed.
+// handleAddError reports a failure, preferring the underlying error so its type
+// survives for errors.Is checks upstream.
 func handleAddError(msg string, err error) error {
-	if ShouldUseJSON() {
-		return HandleError(msg)
-	}
 	if err != nil {
-		return err
+		return ReportError(err)
 	}
-	return errors.New(msg)
+	return ReportError(errors.New(msg))
 }
 
 func newWorktreeAddCommand(svc *Service) *cobra.Command {

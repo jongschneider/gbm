@@ -82,7 +82,7 @@ func runWorktreeRebase(svc *Service, opts rebaseOptions) error {
 		return err
 	}
 	if target.IsBare {
-		return reportRebaseError(ErrCannotRebaseBare)
+		return ReportError(ErrCannotRebaseBare)
 	}
 
 	if err := requireRebaseableWorktree(svc, target); err != nil {
@@ -93,18 +93,18 @@ func runWorktreeRebase(svc *Service, opts rebaseOptions) error {
 
 	if !opts.noFetch {
 		if err := svc.Git.FetchWorktree(target.Path, "origin", ShouldUseDryRun()); err != nil {
-			return reportRebaseError(fmt.Errorf("failed to fetch before rebasing: %w", err))
+			return ReportError(fmt.Errorf("failed to fetch before rebasing: %w", err))
 		}
 	}
 
 	onto, err := svc.Git.ResolveRebaseTarget(target.Path, base)
 	if err != nil {
-		return reportRebaseError(fmt.Errorf("could not resolve base %q to a ref to rebase onto: %w", base, err))
+		return ReportError(fmt.Errorf("could not resolve base %q to a ref to rebase onto: %w", base, err))
 	}
 
 	result, err := svc.Git.RebaseWorktree(target.Path, onto, ShouldUseDryRun())
 	if err != nil {
-		return reportRebaseError(describeRebaseFailure(target.Name, onto, err))
+		return ReportError(describeRebaseFailure(target.Name, onto, err))
 	}
 
 	if ShouldUseDryRun() {
@@ -123,7 +123,7 @@ func resolveRebaseTarget(svc *Service, name string) (*git.Worktree, error) {
 
 	current := detectCurrentWorktree(svc)
 	if current == nil {
-		return nil, reportRebaseError(errors.New("not currently in a worktree; pass a worktree name"))
+		return nil, ReportError(errors.New("not currently in a worktree; pass a worktree name"))
 	}
 	return current, nil
 }
@@ -136,18 +136,18 @@ func resolveRebaseTarget(svc *Service, name string) (*git.Worktree, error) {
 func requireRebaseableWorktree(svc *Service, target *git.Worktree) error {
 	inProgress, err := svc.Git.RebaseInProgress(target.Path)
 	if err != nil {
-		return reportRebaseError(fmt.Errorf("failed to check for an unfinished rebase: %w", err))
+		return ReportError(fmt.Errorf("failed to check for an unfinished rebase: %w", err))
 	}
 	if inProgress {
-		return reportRebaseError(describeRebaseFailure(target.Name, "", git.ErrRebaseInProgress))
+		return ReportError(describeRebaseFailure(target.Name, "", git.ErrRebaseInProgress))
 	}
 
 	dirty, err := svc.Git.HasUncommittedChanges(target.Path)
 	if err != nil {
-		return reportRebaseError(fmt.Errorf("failed to check for uncommitted changes: %w", err))
+		return ReportError(fmt.Errorf("failed to check for uncommitted changes: %w", err))
 	}
 	if dirty {
-		return reportRebaseError(fmt.Errorf(
+		return ReportError(fmt.Errorf(
 			"worktree '%s' has uncommitted changes; commit or stash them before rebasing", target.Name))
 	}
 	return nil
@@ -183,15 +183,6 @@ func describeRebaseFailure(name, onto string, err error) error {
 	default:
 		return fmt.Errorf("failed to rebase worktree '%s' onto %s: %w", name, onto, err)
 	}
-}
-
-// reportRebaseError routes a failure to the right stream: JSON error output when
-// --json is set, otherwise the error itself so cobra reports it.
-func reportRebaseError(err error) error {
-	if ShouldUseJSON() {
-		return HandleError(err.Error())
-	}
-	return err
 }
 
 func reportRebase(target *git.Worktree, result *git.RebaseResult, baseSource string) error {

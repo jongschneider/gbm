@@ -31,7 +31,7 @@ Examples:
 			worktrees, err := svc.Git.ListWorktrees(ShouldUseDryRun())
 			if err != nil {
 				if ShouldUseJSON() {
-					return HandleError(err.Error())
+					return ReportError(err)
 				}
 				return err
 			}
