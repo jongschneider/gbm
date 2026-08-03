@@ -93,11 +93,8 @@ func addWorktree(svc *Service, opts AddOptions) (*git.Worktree, error) {
 		return wt, nil
 	}
 
-	if err := svc.CopyFilesToWorktree(opts.Name); err != nil {
-		PrintWarning(fmt.Sprintf("failed to copy files to worktree: %v", err))
-	}
-	if err := svc.CreateJiraMarkdownFile(opts.Name); err != nil {
-		PrintWarning(fmt.Sprintf("failed to create JIRA markdown: %v", err))
+	if err := svc.runPostCreateTasks(opts.Name, opts.Branch); err != nil {
+		return nil, err
 	}
 
 	return wt, nil

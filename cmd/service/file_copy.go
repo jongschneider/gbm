@@ -28,8 +28,13 @@ import (
 //	    return err
 //	}
 func (s *Service) CopyFilesToWorktree(targetWorktreeName string) error {
-	config := s.GetConfig()
+	return s.copyFilesWithConfig(targetWorktreeName, s.GetConfig().FileCopy)
+}
 
+// copyFilesWithConfig copies files into the target worktree using the given
+// file-copy config. It backs both the top-level file_copy block and the
+// copy_files hook action.
+func (s *Service) copyFilesWithConfig(targetWorktreeName string, fileCopy FileCopyConfig) error {
 	if s.RepoRoot == "" {
 		return ErrNotInGitRepository
 	}
@@ -37,16 +42,16 @@ func (s *Service) CopyFilesToWorktree(targetWorktreeName string) error {
 	targetWorktreePath := filepath.Join(s.RepoRoot, s.WorktreeDir, targetWorktreeName)
 
 	// Phase 1: Automatic copying (if enabled)
-	if config.FileCopy.Auto.Enabled {
-		err := s.autoCopyFiles(targetWorktreeName)
+	if fileCopy.Auto.Enabled {
+		err := s.autoCopyFiles(targetWorktreeName, fileCopy.Auto)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Warning: automatic file copy failed: %v\n", err)
 		}
 	}
 
 	// Phase 2: Explicit rules (existing behavior)
-	if len(config.FileCopy.Rules) > 0 {
-		for _, rule := range config.FileCopy.Rules {
+	if len(fileCopy.Rules) > 0 {
+		for _, rule := range fileCopy.Rules {
 			sourceWorktreePath := filepath.Join(s.RepoRoot, s.WorktreeDir, rule.SourceWorktree)
 
 			// Check if source worktree exists
@@ -120,11 +125,9 @@ func (s *Service) resolveSourceWorktree(sourceSpec string) (*git.Worktree, error
 }
 
 // autoCopyFiles automatically copies ignored and untracked files from source to target worktree.
-func (s *Service) autoCopyFiles(targetWorktreeName string) error {
-	config := s.GetConfig()
-
+func (s *Service) autoCopyFiles(targetWorktreeName string, auto AutoFileCopyConfig) error {
 	// Resolve source worktree using template expansion
-	sourceWorktree, err := s.resolveSourceWorktree(config.FileCopy.Auto.SourceWorktree)
+	sourceWorktree, err := s.resolveSourceWorktree(auto.SourceWorktree)
 	if err != nil {
 		return err
 	}
@@ -132,7 +135,7 @@ func (s *Service) autoCopyFiles(targetWorktreeName string) error {
 	// Use map to collect unique files (avoid duplicates if file appears in both ignored and untracked)
 	fileMap := make(map[string]struct{})
 
-	if config.FileCopy.Auto.CopyIgnored {
+	if auto.CopyIgnored {
 		ignored, err := s.Git.ListIgnoredFiles(sourceWorktree.Path)
 		if err == nil {
 			for _, f := range ignored {
@@ -140,7 +143,7 @@ func (s *Service) autoCopyFiles(targetWorktreeName string) error {
 			}
 		}
 	}
-	if config.FileCopy.Auto.CopyUntracked {
+	if auto.CopyUntracked {
 		untracked, err := s.Git.ListUntrackedFiles(sourceWorktree.Path)
 		if err == nil {
 			for _, f := range untracked {
@@ -156,7 +159,7 @@ func (s *Service) autoCopyFiles(targetWorktreeName string) error {
 	}
 
 	// Filter by exclude patterns
-	filtered := filterFiles(files, config.FileCopy.Auto.Exclude)
+	filtered := filterFiles(files, auto.Exclude)
 
 	// Copy files
 	targetPath := filepath.Join(s.RepoRoot, s.WorktreeDir, targetWorktreeName)

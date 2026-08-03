@@ -114,6 +114,7 @@ func (wc *WorktreeConfig) GetMergeInto() string {
 //	    source_worktree: "{default}"
 type Config struct {
 	Worktrees     map[string]WorktreeConfig `yaml:"worktrees,omitempty"`
+	Hooks         map[string][]HookAction   `yaml:"hooks,omitempty"`
 	DefaultBranch string                    `yaml:"default_branch"      validate:"required,min=1"`
 	WorktreesDir  string                    `yaml:"worktrees_dir"       validate:"required,min=1"`
 	FileCopy      FileCopyConfig            `yaml:"file_copy,omitempty"`
