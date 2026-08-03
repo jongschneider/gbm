@@ -38,6 +38,15 @@ After setup, 'gbm worktree switch <name>' will automatically cd to the worktree 
 const shellIntegrationScript = `# gbm shell integration
 
 gbm() {
+    # Machine-readable output must never be captured - hand it straight to the caller
+    local arg
+    for arg in "$@"; do
+        if [ "$arg" = "--json" ] || [ "$arg" = "-j" ]; then
+            command gbm "$@"
+            return $?
+        fi
+    done
+
     # All worktree commands that output a path to stdout
     # Handles: switch, sw, s, add, a, list, ls, l (and their worktree/wt forms)
     if [[ ("$1" = "worktree" || "$1" = "wt") && \
