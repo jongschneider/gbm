@@ -1,8 +1,10 @@
 package git
 
 import (
+	"bytes"
 	"cmp"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -146,7 +148,11 @@ func (s *Service) AddWorktree(worktreesDir, worktreeName, branchName string, cre
 		// Fallback to "master" if somehow empty (should not happen in normal usage)
 		baseBranch = cmp.Or(baseBranch, "master")
 
-		args = []string{"worktree", "add", "-b", branchName, worktreePath, baseBranch}
+		// --no-track keeps the base out of branch.<name>.merge. Without it git
+		// makes the new branch track the base, so a later push or pull would
+		// aim at the base branch instead of this one. Where the branch was cut
+		// from is recorded separately by RecordBranchBase.
+		args = []string{"worktree", "add", "--no-track", "-b", branchName, worktreePath, baseBranch}
 	}
 
 	cmd := exec.Command("git", args...)
@@ -567,16 +573,16 @@ func (s *Service) PullWorktree(worktreePath string, dryRun bool) error {
 		return err
 	}
 
-	// Check if upstream is set
-	upstream, err := s.GetUpstreamBranch(worktreePath)
+	tracksOwn, err := s.tracksOwnBranch(worktreePath, currentBranch)
 	if err != nil {
 		return fmt.Errorf("failed to check upstream branch: %w", err)
 	}
 
 	args := []string{"-C", worktreePath, "pull"}
 
-	if upstream == "" {
-		// No upstream set, try to pull with explicit remote and branch
+	if !tracksOwn {
+		// Nothing tracked, or the branch inherited its base as an upstream -
+		// pulling that would merge the base branch in behind the user's back.
 		remoteBranch := "origin/" + currentBranch
 
 		// Check if remote branch exists
@@ -608,11 +614,14 @@ func (s *Service) PullWorktree(worktreePath string, dryRun bool) error {
 		return nil
 	}
 
+	// Tee stderr so git still narrates progress while we keep a copy to
+	// classify the failure from.
+	var stderr bytes.Buffer
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
+	cmd.Stderr = io.MultiWriter(os.Stderr, &stderr)
 
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("failed to pull worktree: %w", err)
+		return ClassifyError("pull", err, stderr.String())
 	}
 
 	return nil

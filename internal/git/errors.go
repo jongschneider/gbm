@@ -42,6 +42,7 @@ var (
 	ErrNoRemoteTrackingBranch = errors.New("no remote tracking branch")
 	ErrRebaseInProgress       = errors.New("a rebase is already in progress")
 	ErrRebaseConflict         = errors.New("rebase stopped on conflicts")
+	ErrBranchNotPushed        = errors.New("branch has not been pushed to the remote yet")
 )
 
 // GitError represents a git operation failure with context and exit code.
@@ -185,6 +186,8 @@ var errorPatterns = []errorPattern{
 	// Dirty worktree patterns
 	{patterns: []string{"dirty"}, err: ErrDirtyWorktree},
 	{patterns: []string{"uncommitted"}, err: ErrDirtyWorktree},
+	// The branch exists locally but the remote has never heard of it.
+	{patterns: []string{"couldn't find remote ref"}, err: ErrBranchNotPushed},
 	// Rebase patterns
 	{patterns: []string{"could not apply"}, err: ErrRebaseConflict},
 	{patterns: []string{"resolve all conflicts"}, err: ErrRebaseConflict},

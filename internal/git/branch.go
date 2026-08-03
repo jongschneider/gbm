@@ -125,6 +125,42 @@ func (s *Service) GetUpstreamBranch(worktreePath string) (string, error) {
 	return strings.TrimSpace(string(output)), nil
 }
 
+// UpstreamBranchName returns the name of the branch on the remote that the
+// given branch tracks, with no remote prefix. Returns empty string when the
+// branch tracks nothing.
+//
+// This reads branch.<name>.merge rather than splitting the output of
+// GetUpstreamBranch, because branch names contain slashes and "origin/feat/x"
+// cannot be split back apart reliably.
+func (s *Service) UpstreamBranchName(worktreePath, branchName string) (string, error) {
+	if worktreePath == "" {
+		return "", ErrWorktreePathEmpty
+	}
+	if branchName == "" {
+		return "", ErrBranchNameEmpty
+	}
+
+	cmd := exec.Command("git", "-C", worktreePath, "config", "--get", branchConfigKey(branchName, "merge"))
+	output, err := cmd.Output()
+	if err != nil {
+		return "", nil
+	}
+
+	return strings.TrimPrefix(strings.TrimSpace(string(output)), "refs/heads/"), nil
+}
+
+// tracksOwnBranch reports whether the branch tracks a remote branch of the same
+// name. A branch cut from a remote-tracking base inherits that base as its
+// upstream, so "has an upstream" is not the same question as "has a home on the
+// remote" - pulling against an inherited base merges the wrong branch.
+func (s *Service) tracksOwnBranch(worktreePath, branchName string) (bool, error) {
+	upstreamBranch, err := s.UpstreamBranchName(worktreePath, branchName)
+	if err != nil {
+		return false, err
+	}
+	return upstreamBranch == branchName, nil
+}
+
 // SetGbmBase records the base branch a worktree was created from, in the
 // worktree's git config under `branch.<branchName>.gbmBase`. This survives
 // upstream changes (e.g. `git push -u`), so `gbm wt info` can still report

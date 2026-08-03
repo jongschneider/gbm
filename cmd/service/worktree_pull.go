@@ -3,6 +3,7 @@ package service
 import (
 	"errors"
 	"fmt"
+	"gbm/internal/git"
 	"os"
 
 	"github.com/spf13/cobra"
@@ -58,6 +59,27 @@ Usage:
 	return cmd
 }
 
+// pullWorktree pulls one worktree and rewrites the failures that have a better
+// answer than git's own wording.
+func pullWorktree(svc *Service, name, path string) error {
+	err := svc.Git.PullWorktree(path, ShouldUseDryRun())
+	if err == nil {
+		return nil
+	}
+
+	if errors.Is(err, git.ErrBranchNotPushed) {
+		branch, branchErr := svc.Git.GetWorktreeBranch(path)
+		if branchErr != nil {
+			branch = name
+		}
+		return fmt.Errorf(
+			"nothing to pull: branch '%s' has not been pushed yet. Push it with 'gbm wt push', or catch up with its base using 'gbm wt rebase'",
+			branch)
+	}
+
+	return err
+}
+
 func handlePullAll(svc *Service) error {
 	PrintInfo("Pulling all worktrees")
 
@@ -74,7 +96,7 @@ func handlePullAll(svc *Service) error {
 		}
 
 		PrintMessage("Pulling worktree '%s'...\n", wt.Name)
-		err := svc.Git.PullWorktree(wt.Path, false)
+		err := pullWorktree(svc, wt.Name, wt.Path)
 		if err != nil {
 			PrintError("failed to pull worktree '%s': %v\n", wt.Name, err)
 			hasErrors = true
@@ -117,7 +139,7 @@ func handlePullCurrent(svc *Service) error {
 
 	for _, wt := range worktrees {
 		if wt.Name == worktreeName {
-			return svc.Git.PullWorktree(wt.Path, false)
+			return pullWorktree(svc, wt.Name, wt.Path)
 		}
 	}
 
@@ -139,7 +161,7 @@ func handlePullNamed(svc *Service, worktreeName string) error {
 			}
 
 			PrintMessage("Pulling worktree '%s'...\n", worktreeName)
-			return svc.Git.PullWorktree(wt.Path, false)
+			return pullWorktree(svc, worktreeName, wt.Path)
 		}
 	}
 
