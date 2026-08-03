@@ -34,10 +34,10 @@ func DefaultAttachmentConfig() AttachmentConfig {
 
 // AttachmentService handles downloading JIRA attachments
 type AttachmentService struct {
-	config     AttachmentConfig
-	client     *http.Client
-	jiraEmail  string // JIRA user email for authentication
-	jiraToken  string // JIRA API token for authentication
+	config    AttachmentConfig
+	client    *http.Client
+	jiraEmail string // JIRA user email for authentication
+	jiraToken string // JIRA API token for authentication
 }
 
 // NewAttachmentService creates a new attachment service
@@ -90,7 +90,7 @@ func (s *AttachmentService) DownloadAttachment(
 	}
 
 	// Create destination directory
-	if err := os.MkdirAll(destDir, 0755); err != nil {
+	if err := os.MkdirAll(destDir, 0o755); err != nil {
 		result.Error = fmt.Errorf("failed to create directory: %w", err)
 		return result, result.Error
 	}

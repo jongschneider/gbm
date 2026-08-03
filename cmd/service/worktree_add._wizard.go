@@ -2,11 +2,10 @@ package service
 
 import (
 	"fmt"
-	"os"
-
 	"gbm/internal/jira"
 	"gbm/pkg/tui"
 	"gbm/pkg/tui/workflows"
+	"os"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"

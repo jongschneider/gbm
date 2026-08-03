@@ -2,9 +2,8 @@
 package fields
 
 import (
-	"strings"
-
 	"gbm/pkg/tui"
+	"strings"
 
 	"github.com/charmbracelet/bubbles/textinput"
 	tea "github.com/charmbracelet/bubbletea"
