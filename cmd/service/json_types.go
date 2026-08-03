@@ -72,6 +72,20 @@ type Divergence struct {
 	Behind int `json:"behind"`
 }
 
+// WorktreeRebaseResponse represents the response when rebasing a worktree onto
+// its base. Commits counts what the base had that the branch did not, so it is
+// zero whenever Rebased is false.
+type WorktreeRebaseResponse struct {
+	Name       string `json:"name"`
+	Path       string `json:"path"`
+	Branch     string `json:"branch"`
+	Onto       string `json:"onto"`
+	OntoSHA    string `json:"onto_sha,omitempty"`
+	BaseSource string `json:"base_source"`
+	Commits    int    `json:"commits"`
+	Rebased    bool   `json:"rebased"`
+}
+
 // Values for WorktreeInfoResponse.BaseSource, in the order they are tried.
 const (
 	// BaseSourceConfig means base came from merge_into in .gbm/config.yaml.
