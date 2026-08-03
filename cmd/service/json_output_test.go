@@ -1,12 +1,9 @@
 package service
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
-	"os"
-	"strings"
+	servicetest "gbm/cmd/service/testing"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,37 +12,22 @@ import (
 
 // TestJSONOutput_OutputJSON tests basic JSON output functionality.
 func TestJSONOutput_OutputJSON(t *testing.T) {
-	// Arrange: Capture stdout
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	oldStdout := os.Stdout
-	os.Stdout = w
-
-	// Create test data
 	testData := map[string]any{
 		"name": "test-worktree",
 		"path": "/repo/worktrees/test",
 	}
 
-	// Act: Output JSON
-	outputErr := OutputJSON(testData)
-	require.NoError(t, w.Close())
-
-	// Restore stdout
-	os.Stdout = oldStdout
-
-	// Read output
-	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
-	require.NoError(t, err)
+	var outputErr error
+	out := servicetest.CaptureStdout(t, func() {
+		outputErr = OutputJSON(testData)
+	})
 
 	// Assert: No error in outputting
 	require.NoError(t, outputErr)
 
 	// Assert: Output is valid JSON
 	var result JSONOutput
-	err = json.Unmarshal(buf.Bytes()[:len(buf.String())-1], &result) // -1 to remove trailing newline
-	require.NoError(t, err, "output should be valid JSON")
+	require.NoError(t, json.Unmarshal([]byte(out), &result), "output should be valid JSON")
 
 	// Assert: Structure is correct
 	assert.True(t, result.Success)
@@ -55,34 +37,18 @@ func TestJSONOutput_OutputJSON(t *testing.T) {
 
 // TestJSONOutput_OutputJSONError tests error JSON output.
 func TestJSONOutput_OutputJSONError(t *testing.T) {
-	// Arrange: Capture stdout
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	oldStdout := os.Stdout
-	os.Stdout = w
-
-	// Act: Output error JSON
 	errMessage := "worktree not found"
-	outputErr := OutputJSONError(errMessage)
-	require.NoError(t, w.Close())
 
-	// Restore stdout
-	os.Stdout = oldStdout
+	var outputErr error
+	out := servicetest.CaptureStdout(t, func() {
+		outputErr = OutputJSONError(errMessage)
+	})
 
-	// Read output
-	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
-	require.NoError(t, err)
-
-	// Assert: No error in outputting
 	require.NoError(t, outputErr)
 
-	// Assert: Output is valid JSON
 	var result JSONOutput
-	err = json.Unmarshal(buf.Bytes()[:len(buf.String())-1], &result)
-	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal([]byte(out), &result))
 
-	// Assert: Structure is correct
 	assert.False(t, result.Success)
 	assert.Equal(t, errMessage, result.Error)
 	assert.Nil(t, result.Data)
@@ -90,33 +56,18 @@ func TestJSONOutput_OutputJSONError(t *testing.T) {
 
 // TestJSONOutput_OutputJSONWithMessage tests JSON output with message.
 func TestJSONOutput_OutputJSONWithMessage(t *testing.T) {
-	// Arrange: Capture stdout
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	oldStdout := os.Stdout
-	os.Stdout = w
-
 	testData := map[string]string{"name": "test"}
 	message := "operation successful"
 
-	// Act
-	outputErr := OutputJSONWithMessage(testData, message)
-	require.NoError(t, w.Close())
+	var outputErr error
+	out := servicetest.CaptureStdout(t, func() {
+		outputErr = OutputJSONWithMessage(testData, message)
+	})
 
-	// Restore stdout
-	os.Stdout = oldStdout
-
-	// Read output
-	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
-	require.NoError(t, err)
-
-	// Assert
 	require.NoError(t, outputErr)
 
 	var result JSONOutput
-	err = json.Unmarshal(buf.Bytes()[:len(buf.String())-1], &result)
-	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal([]byte(out), &result))
 
 	assert.True(t, result.Success)
 	assert.Equal(t, message, result.Message)
@@ -124,35 +75,20 @@ func TestJSONOutput_OutputJSONWithMessage(t *testing.T) {
 
 // TestJSONOutput_OutputJSONArray tests JSON array output.
 func TestJSONOutput_OutputJSONArray(t *testing.T) {
-	// Arrange: Capture stdout
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	oldStdout := os.Stdout
-	os.Stdout = w
-
 	testArray := []map[string]string{
 		{"name": "main", "branch": "main"},
 		{"name": "feature", "branch": "feature/x"},
 	}
 
-	// Act
-	outputErr := OutputJSONArray(testArray)
-	require.NoError(t, w.Close())
+	var outputErr error
+	out := servicetest.CaptureStdout(t, func() {
+		outputErr = OutputJSONArray(testArray)
+	})
 
-	// Restore stdout
-	os.Stdout = oldStdout
-
-	// Read output
-	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
-	require.NoError(t, err)
-
-	// Assert
 	require.NoError(t, outputErr)
 
 	var result JSONOutput
-	err = json.Unmarshal(buf.Bytes()[:len(buf.String())-1], &result)
-	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal([]byte(out), &result))
 
 	assert.True(t, result.Success)
 	assert.NotNil(t, result.Data)
@@ -160,33 +96,18 @@ func TestJSONOutput_OutputJSONArray(t *testing.T) {
 
 // TestJSONOutput_OutputRawJSON tests raw JSON output (no wrapper).
 func TestJSONOutput_OutputRawJSON(t *testing.T) {
-	// Arrange: Capture stdout
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	oldStdout := os.Stdout
-	os.Stdout = w
-
 	testData := map[string]string{"name": "test", "status": "active"}
 
-	// Act
-	outputErr := OutputRawJSON(testData)
-	require.NoError(t, w.Close())
+	var outputErr error
+	out := servicetest.CaptureStdout(t, func() {
+		outputErr = OutputRawJSON(testData)
+	})
 
-	// Restore stdout
-	os.Stdout = oldStdout
-
-	// Read output
-	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
-	require.NoError(t, err)
-
-	// Assert: No error
 	require.NoError(t, outputErr)
 
 	// Assert: Output is valid JSON (should not have JSONOutput wrapper)
 	var result map[string]string
-	err = json.Unmarshal(bytes.TrimSpace(buf.Bytes()), &result)
-	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal([]byte(out), &result))
 
 	assert.Equal(t, "test", result["name"])
 	assert.Equal(t, "active", result["status"])
@@ -213,104 +134,39 @@ func TestJSONOutput_HandleOutput(t *testing.T) {
 	testData := map[string]string{"name": "test"}
 
 	t.Run("JSON output when flag set", func(t *testing.T) {
-		// Arrange: Capture stdout
-		r, w, err := os.Pipe()
-		require.NoError(t, err)
-		oldStdout := os.Stdout
-		os.Stdout = w
-
 		SetGlobalFlags(&CLIFlags{JSON: true})
 
-		// Act
-		err = HandleOutput(testData)
-		require.NoError(t, w.Close())
+		var err error
+		out := servicetest.CaptureStdout(t, func() {
+			err = HandleOutput(testData)
+		})
 
-		// Restore stdout
-		os.Stdout = oldStdout
-
-		// Assert
 		require.NoError(t, err)
 
-		var buf bytes.Buffer
-		_, err = io.Copy(&buf, r)
-		require.NoError(t, err)
-
-		// Verify JSON output
 		var result JSONOutput
-		err = json.Unmarshal(buf.Bytes()[:len(buf.String())-1], &result)
-		require.NoError(t, err)
+		require.NoError(t, json.Unmarshal([]byte(out), &result))
 		assert.True(t, result.Success)
 	})
 
 	t.Run("No output when text format", func(t *testing.T) {
 		SetGlobalFlags(&CLIFlags{JSON: false})
 
-		// Act
-		err := HandleOutput(testData)
+		var err error
+		out := servicetest.CaptureStdout(t, func() {
+			err = HandleOutput(testData)
+		})
 
 		// Assert: No error and no output
 		require.NoError(t, err)
+		assert.Empty(t, out)
 	})
 
 	// Cleanup
 	SetGlobalFlags(&CLIFlags{})
 }
 
-// TestReportError pins the contract that replaced HandleError: the error is
-// always returned, so --json mode cannot report success on a failure.
-func TestReportError(t *testing.T) {
-	errMsg := "test error"
-
-	t.Run("emits the JSON envelope and still returns the error", func(t *testing.T) {
-		r, w, err := os.Pipe()
-		require.NoError(t, err)
-		oldStdout := os.Stdout
-		os.Stdout = w
-
-		SetGlobalFlags(&CLIFlags{JSON: true})
-		returned := ReportError(errors.New(errMsg))
-
-		require.NoError(t, w.Close())
-		os.Stdout = oldStdout
-
-		require.Error(t, returned, "the error must propagate so the process exits non-zero")
-		assert.Equal(t, errMsg, returned.Error())
-
-		var buf bytes.Buffer
-		_, err = io.Copy(&buf, r)
-		require.NoError(t, err)
-
-		var result JSONOutput
-		require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(buf.String())), &result))
-		assert.False(t, result.Success)
-		assert.Equal(t, errMsg, result.Error)
-	})
-
-	t.Run("returns the error unchanged in text mode", func(t *testing.T) {
-		SetGlobalFlags(&CLIFlags{JSON: false})
-
-		sentinel := errors.New(errMsg)
-		returned := ReportError(sentinel)
-
-		require.ErrorIs(t, returned, sentinel, "the original error must survive for errors.Is checks")
-	})
-
-	t.Run("nil stays nil", func(t *testing.T) {
-		SetGlobalFlags(&CLIFlags{JSON: true})
-		assert.NoError(t, ReportError(nil))
-	})
-
-	SetGlobalFlags(&CLIFlags{})
-}
-
 // TestJSONOutput_ComplexDataStructure tests JSON output with complex nested data.
 func TestJSONOutput_ComplexDataStructure(t *testing.T) {
-	// Arrange: Capture stdout
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	oldStdout := os.Stdout
-	os.Stdout = w
-
 	complexData := map[string]any{
 		"worktree": "test",
 		"branch":   "feature/test",
@@ -321,60 +177,37 @@ func TestJSONOutput_ComplexDataStructure(t *testing.T) {
 		"files": []string{"file1.go", "file2.go"},
 	}
 
-	// Act
-	outputErr := OutputJSON(complexData)
-	require.NoError(t, w.Close())
+	var outputErr error
+	out := servicetest.CaptureStdout(t, func() {
+		outputErr = OutputJSON(complexData)
+	})
 
-	// Restore stdout
-	os.Stdout = oldStdout
-
-	// Read output
-	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
-	require.NoError(t, err)
-
-	// Assert
 	require.NoError(t, outputErr)
 
 	var result JSONOutput
-	err = json.Unmarshal(buf.Bytes()[:len(buf.String())-1], &result)
-	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal([]byte(out), &result))
 
 	assert.True(t, result.Success)
-	assert.NotNil(t, result.Data)
+	require.NotNil(t, result.Data)
 
 	// Verify nested structure is preserved
-	dataMap := result.Data.(map[string]any)
+	dataMap, ok := result.Data.(map[string]any)
+	require.True(t, ok, "data should decode to an object")
 	assert.Equal(t, "test", dataMap["worktree"])
 	assert.Equal(t, "feature/test", dataMap["branch"])
 }
 
 // TestJSONOutput_EmptyData tests JSON output with empty/nil data.
 func TestJSONOutput_EmptyData(t *testing.T) {
-	// Arrange: Capture stdout
-	r, w, err := os.Pipe()
-	require.NoError(t, err)
-	oldStdout := os.Stdout
-	os.Stdout = w
+	var outputErr error
+	out := servicetest.CaptureStdout(t, func() {
+		outputErr = OutputJSON(map[string]any{})
+	})
 
-	// Act: Output empty map
-	outputErr := OutputJSON(map[string]any{})
-	require.NoError(t, w.Close())
-
-	// Restore stdout
-	os.Stdout = oldStdout
-
-	// Read output
-	var buf bytes.Buffer
-	_, err = io.Copy(&buf, r)
-	require.NoError(t, err)
-
-	// Assert
 	require.NoError(t, outputErr)
 
 	var result JSONOutput
-	err = json.Unmarshal(buf.Bytes()[:len(buf.String())-1], &result)
-	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal([]byte(out), &result))
 
 	assert.True(t, result.Success)
 	assert.NotNil(t, result.Data)
@@ -383,51 +216,23 @@ func TestJSONOutput_EmptyData(t *testing.T) {
 // TestJSONOutput_ValidJSON tests that all JSON output is valid and parseable.
 func TestJSONOutput_ValidJSON(t *testing.T) {
 	testCases := []struct {
-		name   string
-		testFn func() (string, error)
-		hasFn  string
+		emit  func()
+		name  string
+		hasFn string
 	}{
 		{
 			name: "OutputJSON",
-			testFn: func() (string, error) {
-				r, w, err := os.Pipe()
-				if err != nil {
-					return "", err
-				}
-				oldStdout := os.Stdout
-				os.Stdout = w
-
-				//nolint:errcheck // Test helper - output validation is the focus
-				_ = OutputJSON(map[string]string{"test": "data"})
-				//nolint:errcheck // Test helper - output validation is the focus
-				_ = w.Close()
-				os.Stdout = oldStdout
-
-				var buf bytes.Buffer
-				_, _ = io.Copy(&buf, r)
-				return buf.String(), nil
+			emit: func() {
+				//nolint:errcheck // Output validity is the focus, not the return value
+				OutputJSON(map[string]string{"test": "data"})
 			},
 			hasFn: "OutputJSON",
 		},
 		{
 			name: "OutputJSONError",
-			testFn: func() (string, error) {
-				r, w, err := os.Pipe()
-				if err != nil {
-					return "", err
-				}
-				oldStdout := os.Stdout
-				os.Stdout = w
-
-				//nolint:errcheck // Test helper - output validation is the focus
-				_ = OutputJSONError("test error")
-				//nolint:errcheck // Test helper - output validation is the focus
-				_ = w.Close()
-				os.Stdout = oldStdout
-
-				var buf bytes.Buffer
-				_, _ = io.Copy(&buf, r)
-				return buf.String(), nil
+			emit: func() {
+				//nolint:errcheck // Output validity is the focus, not the return value
+				OutputJSONError("test error")
 			},
 			hasFn: "OutputJSONError",
 		},
@@ -435,14 +240,49 @@ func TestJSONOutput_ValidJSON(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			output, err := tc.testFn()
-			require.NoError(t, err)
+			out := servicetest.CaptureStdout(t, tc.emit)
 
-			// Trim newline and test JSON validity
-			output = output[:len(output)-1]
 			var result map[string]any
-			err = json.Unmarshal([]byte(output), &result)
-			assert.NoError(t, err, "output should be valid JSON for %s", tc.hasFn)
+			assert.NoError(t, json.Unmarshal([]byte(out), &result),
+				"output should be valid JSON for %s", tc.hasFn)
 		})
 	}
+}
+
+// TestReportError pins the contract that replaced HandleError: the error is
+// always returned, so --json mode cannot report success on a failure.
+func TestReportError(t *testing.T) {
+	errMsg := "test error"
+
+	t.Run("emits the JSON envelope and still returns the error", func(t *testing.T) {
+		SetGlobalFlags(&CLIFlags{JSON: true})
+
+		var returned error
+		out := servicetest.CaptureStdout(t, func() {
+			returned = ReportError(errors.New(errMsg))
+		})
+
+		require.Error(t, returned, "the error must propagate so the process exits non-zero")
+		assert.Equal(t, errMsg, returned.Error())
+
+		var result JSONOutput
+		require.NoError(t, json.Unmarshal([]byte(out), &result))
+		assert.False(t, result.Success)
+		assert.Equal(t, errMsg, result.Error)
+	})
+
+	t.Run("returns the error unchanged in text mode", func(t *testing.T) {
+		SetGlobalFlags(&CLIFlags{JSON: false})
+
+		sentinel := errors.New(errMsg)
+		require.ErrorIs(t, ReportError(sentinel), sentinel,
+			"the original error must survive for errors.Is checks")
+	})
+
+	t.Run("nil stays nil", func(t *testing.T) {
+		SetGlobalFlags(&CLIFlags{JSON: true})
+		assert.NoError(t, ReportError(nil))
+	})
+
+	SetGlobalFlags(&CLIFlags{})
 }
