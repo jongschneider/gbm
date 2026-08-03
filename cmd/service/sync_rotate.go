@@ -119,12 +119,8 @@ func performWorktreeShifts(svc *Service, shifts []WorktreeShift, worktreesDir st
 		PrintSuccess(fmt.Sprintf("Shifted '%s' -> '%s' (preserved WIP on '%s'), '%s' -> '%s' (on '%s')",
 			s.FromName, s.ToName, s.HeldBranch, s.OrphanName, s.FromName, s.DesiredBranch))
 
-		if err := svc.CopyFilesToWorktree(s.ToName); err != nil {
-			PrintWarning(fmt.Sprintf("File copy failed for worktree '%s': %v", s.ToName, err))
-		}
-		if err := svc.CopyFilesToWorktree(s.FromName); err != nil {
-			PrintWarning(fmt.Sprintf("File copy failed for worktree '%s': %v", s.FromName, err))
-		}
+		svc.runPostCreateTasksBestEffort(s.ToName, s.HeldBranch)
+		svc.runPostCreateTasksBestEffort(s.FromName, s.DesiredBranch)
 	}
 	return nil
 }
@@ -197,9 +193,7 @@ func performWorktreeAdoptions(svc *Service, adoptions []WorktreeAdoption, worktr
 
 		PrintSuccess(fmt.Sprintf("Adopted '%s' as '%s' (branch: %s)", adopt.OrphanName, adopt.Name, adopt.DesiredBranch))
 
-		if err := svc.CopyFilesToWorktree(adopt.Name); err != nil {
-			PrintWarning(fmt.Sprintf("File copy failed for worktree '%s': %v", adopt.Name, err))
-		}
+		svc.runPostCreateTasksBestEffort(adopt.Name, adopt.DesiredBranch)
 	}
 	return nil
 }
@@ -264,9 +258,7 @@ func performWorktreeRedirects(svc *Service, status *SyncStatus, worktreesDir str
 
 		PrintSuccess(fmt.Sprintf("Redirected '%s' -> '%s' (preserved work on '%s')", r.FromName, r.ToName, r.HeldBranch))
 
-		if err := svc.CopyFilesToWorktree(r.ToName); err != nil {
-			PrintWarning(fmt.Sprintf("File copy failed for worktree '%s': %v", r.ToName, err))
-		}
+		svc.runPostCreateTasksBestEffort(r.ToName, r.HeldBranch)
 
 		// Consume the underlying BC + Missing now that the move succeeded,
 		// and queue a fresh Missing for the now-empty original slot.

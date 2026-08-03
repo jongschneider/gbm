@@ -105,6 +105,16 @@ func (s *Service) runPostCreateTasks(worktreeName, branch string) error {
 	return s.RunHooks(s.buildHookContext(EventWorktreeCreated, worktreeName, branch))
 }
 
+// runPostCreateTasksBestEffort runs the same reactions but reports a failure as
+// a warning instead of returning it. Sync's rotations use this: they have
+// already moved worktrees on disk, so a failing hook must not abort the run and
+// leave the layout half finished.
+func (s *Service) runPostCreateTasksBestEffort(worktreeName, branch string) {
+	if err := s.runPostCreateTasks(worktreeName, branch); err != nil {
+		PrintWarning(fmt.Sprintf("post-create tasks failed for worktree '%s': %v", worktreeName, err))
+	}
+}
+
 // RunHooks runs every action registered for the given event in declared order.
 // A failing action stops the pipeline unless it sets continue_on_error.
 func (s *Service) RunHooks(hctx HookContext) error {
