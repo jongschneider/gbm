@@ -20,9 +20,18 @@ and worktrees based on configuration defined in .gbm/config.yaml.
 
 The tool synchronizes local worktrees with branch definitions and provides
 notifications when configurations drift out of sync.`,
+		// main prints the error itself, so cobra printing it too would say
+		// everything twice.
+		SilenceErrors: true,
 		PersistentPreRun: func(cmd *cobra.Command, args []string) {
 			// Make flags available to all subcommands
 			SetGlobalFlags(&flags)
+
+			// By the time this runs, cobra has already parsed the flags and
+			// validated the arguments, so anything that fails from here on is a
+			// runtime failure rather than the user misusing the command. Those
+			// do not deserve a wall of usage text.
+			cmd.SilenceUsage = true
 		},
 	}
 
