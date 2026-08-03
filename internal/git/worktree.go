@@ -192,7 +192,7 @@ func (s *Service) AddWorktree(worktreesDir, worktreeName, branchName string, cre
 			// Record base in git config for later (`gbm wt info`, manual rebase).
 			// Only meaningful when we created the branch from a known base.
 			if createBranch && baseBranch != "" {
-				if err := s.SetGbmBase(wt.Path, branchName, baseBranch, false); err != nil {
+				if err := s.RecordBranchBase(wt.Path, branchName, baseBranch, false); err != nil {
 					return &wt, fmt.Errorf("worktree created but failed to record base branch: %w", err)
 				}
 			}
