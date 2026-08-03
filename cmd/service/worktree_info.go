@@ -110,10 +110,7 @@ func buildWorktreeInfo(svc *Service, wt *git.Worktree, currentName string) (*Wor
 		return nil, fmt.Errorf("failed to get upstream: %w", err)
 	}
 
-	base, err := svc.Git.GetGbmBase(wt.Path, branch)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get base: %w", err)
-	}
+	base, baseSHA, baseSource := resolveBase(svc.GetConfig(), wt.Name, branch, wt.Path, svc.Git)
 
 	clean, err := svc.Git.IsWorktreeClean(wt.Path)
 	if err != nil {
@@ -121,14 +118,16 @@ func buildWorktreeInfo(svc *Service, wt *git.Worktree, currentName string) (*Wor
 	}
 
 	info := &WorktreeInfoResponse{
-		Name:     wt.Name,
-		Path:     wt.Path,
-		Branch:   branch,
-		Head:     head,
-		Base:     base,
-		Upstream: upstream,
-		Clean:    clean,
-		Current:  wt.Name == currentName,
+		Name:       wt.Name,
+		Path:       wt.Path,
+		Branch:     branch,
+		Head:       head,
+		Base:       base,
+		BaseSource: baseSource,
+		BaseSHA:    baseSHA,
+		Upstream:   upstream,
+		Clean:      clean,
+		Current:    wt.Name == currentName,
 	}
 
 	info.BaseStatus = divergenceAgainst(svc, wt.Path, base)
@@ -140,6 +139,51 @@ func buildWorktreeInfo(svc *Service, wt *git.Worktree, currentName string) (*Wor
 	}
 
 	return info, nil
+}
+
+// baseLookup reads what the repository knows about where a branch was cut from.
+type baseLookup interface {
+	BranchBaseFromConfig(worktreePath, branchName string) (*git.BranchBase, error)
+	BranchBaseFromReflog(worktreePath, branchName string) (*git.BranchBase, error)
+}
+
+// resolveBase answers "what should a pull request from this worktree target", and
+// reports how firm that answer is.
+//
+// Config comes first because a tracked worktree's merge_into is a deliberate
+// declaration. Otherwise fall back to what the repository remembers about the
+// branch: the base gbm recorded at creation, then the base git recorded in the
+// reflog, which is the only source that works for branches created before gbm
+// started recording. default_branch is last and is only ever a guess.
+func resolveBase(config *Config, name, branch, worktreePath string, lookup baseLookup) (base, sha, source string) {
+	if wtConfig, ok := configEntryFor(config, name, branch); ok && wtConfig.MergeInto != "" {
+		return wtConfig.MergeInto, "", BaseSourceConfig
+	}
+
+	if lookup != nil && branch != "" {
+		if recorded, err := lookup.BranchBaseFromConfig(worktreePath, branch); err == nil && recorded != nil && recorded.Ref != "" {
+			return recorded.Ref, recorded.SHA, BaseSourceRecorded
+		}
+		if fromReflog, err := lookup.BranchBaseFromReflog(worktreePath, branch); err == nil && fromReflog != nil && fromReflog.Ref != "" {
+			return fromReflog.Ref, fromReflog.SHA, BaseSourceReflog
+		}
+	}
+
+	return config.DefaultBranch, "", BaseSourceDefault
+}
+
+// configEntryFor finds the config entry governing a worktree: the entry declared
+// under the same name, or failing that any entry claiming its branch.
+func configEntryFor(config *Config, name, branch string) (WorktreeConfig, bool) {
+	if wtConfig, ok := config.Worktrees[name]; ok {
+		return wtConfig, true
+	}
+	for _, candidate := range config.Worktrees {
+		if candidate.Branch != "" && candidate.Branch == branch {
+			return candidate, true
+		}
+	}
+	return WorktreeConfig{}, false
 }
 
 // divergenceAgainst returns ahead/behind counts of HEAD vs `against`, or nil if
@@ -166,7 +210,7 @@ func printWorktreeInfo(info *WorktreeInfoResponse) {
 	fmt.Printf("head:     %s\n", info.Head)
 
 	if info.Base != "" {
-		fmt.Printf("base:     %s%s\n", info.Base, formatDivergence(info.BaseStatus))
+		fmt.Printf("base:     %s%s%s\n", info.Base, formatBaseSource(info.BaseSource), formatDivergence(info.BaseStatus))
 	} else {
 		fmt.Println("base:     (not recorded)")
 	}
@@ -191,6 +235,19 @@ func printWorktreeInfo(info *WorktreeInfoResponse) {
 		status += " (current)"
 	}
 	fmt.Printf("status:   %s\n", status)
+}
+
+// formatBaseSource labels where the base came from, so a fallback does not read
+// like a fact. A recorded base is the expected case and needs no label.
+func formatBaseSource(source string) string {
+	switch source {
+	case "", BaseSourceRecorded:
+		return ""
+	case BaseSourceDefault:
+		return "  (assumed: default_branch)"
+	default:
+		return "  (" + source + ")"
+	}
 }
 
 func formatDivergence(d *Divergence) string {

@@ -72,18 +72,35 @@ type Divergence struct {
 	Behind int `json:"behind"`
 }
 
+// Values for WorktreeInfoResponse.BaseSource, in the order they are tried.
+const (
+	// BaseSourceConfig means base came from merge_into in .gbm/config.yaml.
+	BaseSourceConfig = "config"
+	// BaseSourceRecorded means gbm saved the base when it created the branch.
+	BaseSourceRecorded = "recorded"
+	// BaseSourceReflog means base was recovered from the branch's creation entry.
+	BaseSourceReflog = "reflog"
+	// BaseSourceDefault means nothing was known and base fell back to default_branch.
+	BaseSourceDefault = "default"
+	// BaseSourceFlag means the caller named the base themselves, as with rebase --onto.
+	BaseSourceFlag = "flag"
+)
+
 // WorktreeInfoResponse represents detailed info about a single worktree.
 //
 // Base is the branch the worktree was created from (recorded at `wt add` time
 // in `branch.<name>.gbmBase`). It is independent of Upstream — once a branch
 // is pushed, Upstream typically points at the same-named remote branch while
-// Base still records where to rebase from.
+// Base still records where to rebase from. BaseSource says how firm that answer
+// is, since a default_branch fallback is only ever a guess.
 type WorktreeInfoResponse struct {
 	Name           string      `json:"name"`
 	Path           string      `json:"path"`
 	Branch         string      `json:"branch"`
 	Head           string      `json:"head"`
 	Base           string      `json:"base,omitempty"`
+	BaseSource     string      `json:"base_source,omitempty"`
+	BaseSHA        string      `json:"base_sha,omitempty"`
 	BaseStatus     *Divergence `json:"base_status,omitempty"`
 	Upstream       string      `json:"upstream,omitempty"`
 	UpstreamStatus *Divergence `json:"upstream_status,omitempty"`
